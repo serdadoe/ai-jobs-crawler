@@ -1,0 +1,60 @@
+name: crawl-jobs
+
+on:
+  # Every 6 hours, at minute 17 (UTC). Off the hour because GitHub delays
+  # scheduled runs that start exactly on the hour.
+  schedule:
+    - cron: "17 */6 * * *"
+  # Lets you press "Run workflow" in the Actions tab, or trigger it from n8n.
+  workflow_dispatch:
+    inputs:
+      site:
+        description: "Crawl only this site (blank = all enabled sites)"
+        required: false
+        default: ""
+
+# Never run two crawls at the same time.
+concurrency:
+  group: crawl-jobs
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check whether any enabled site needs a browser
+        id: browser
+        run: echo "needed=$(python -m crawler.main --needs-browser ${SITE:+--site "$SITE"})" >> "$GITHUB_OUTPUT"
+        env:
+          SITE: ${{ inputs.site }}
+
+      - name: Install Chromium (only when a browser-mode site is enabled)
+        if: steps.browser.outputs.needed == 'true'
+        run: python -m playwright install --with-deps chromium
+
+      - name: Crawl and send to n8n
+        run: python -m crawler.main ${SITE:+--site "$SITE"}
+        env:
+          SITE: ${{ inputs.site }}
+          N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
+          N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
+
+      - name: Keep the results for 7 days (for debugging)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: jobs-${{ github.run_id }}
+          path: output/jobs.json
+          retention-days: 7
+          if-no-files-found: ignore
