@@ -1,6 +1,7 @@
 /* Every piece of interface text, in English and Bahasa Indonesia.
    {name} placeholders are filled in by app.js. Job titles and descriptions
-   stay in the language the platform wrote them in. */
+   stay in the language the platform wrote them in.
+   In the Indonesian text, keep the terms "AI Training" and "AI Trainer" in English. */
 window.I18N = {
   en: {
     'meta.home': 'AI Trainer Jobs: paid AI training work you can apply for',
@@ -94,15 +95,15 @@ window.I18N = {
   },
 
   id: {
-    'meta.home': 'AI Trainer Jobs: lowongan melatih AI berbayar yang bisa kamu lamar',
-    'meta.jobs': 'Lowongan melatih AI | AI Trainer Jobs',
+    'meta.home': 'AI Trainer Jobs: lowongan AI Training berbayar yang bisa kamu lamar',
+    'meta.jobs': 'Lowongan AI Training | AI Trainer Jobs',
     'meta.job': '{title} | AI Trainer Jobs',
     'nav.label': 'Menu utama', 'nav.jobs': 'Lowongan', 'nav.guides': 'Panduan', 'nav.scam': 'Cek penipuan', 'nav.alerts': 'Notifikasi Telegram',
     'lang.label': 'Bahasa',
     'loading': 'Memuat lowongan…', 'loadError': 'Lowongan gagal dimuat. Silakan muat ulang halaman.',
 
-    'hero.eyebrow': 'Kerja remote melatih AI · Dibuat untuk Indonesia dan Asia Tenggara',
-    'hero.title': 'Lowongan melatih AI berbayar yang benar-benar bisa kamu lamar.',
+    'hero.eyebrow': 'Kerja remote AI Training · Dibuat untuk Indonesia dan Asia Tenggara',
+    'hero.title': 'Lowongan AI Training berbayar yang benar-benar bisa kamu lamar.',
     'hero.lead': 'Lowongan dari Mercor, Meridial, dan platform lain dalam satu tempat, dicek setiap 6 jam. Beri tahu kami di mana kamu tinggal, dan kami sembunyikan lowongan yang tidak terbuka untukmu.',
     'search.what': 'Pekerjaan seperti apa?', 'search.placeholder': 'mis. Python, bahasa Arab, akuntansi',
     'search.country': 'Saya tinggal di', 'search.field': 'Bidang', 'search.anyField': 'Semua bidang', 'search.go': 'Cari lowongan',
@@ -136,7 +137,7 @@ window.I18N = {
     'footer.ref': 'Sebagian tautan lamaran adalah tautan referral. Jika kamu diterima, platform mungkin memberi kami bonus referral. Ini tidak mengubah bayaran maupun peluangmu. Kami tidak berafiliasi dengan Mercor, Meridial, atau platform lain yang tercantum.',
     'footer.updated': 'Data lowongan diperbarui {t}.',
 
-    'list.title': 'Lowongan melatih AI', 'list.count': '{n} lowongan aktif', 'list.match': '{n} dari {t} lowongan cocok',
+    'list.title': 'Lowongan AI Training', 'list.count': '{n} lowongan aktif', 'list.match': '{n} dari {t} lowongan cocok',
     'list.checked': 'Terakhir dicek {t}',
     'sort.label': 'Urutkan', 'sort.newest': 'Terbaru', 'sort.pay': 'Bayaran per jam tertinggi',
     'f.title': 'Filter', 'f.clear': 'Hapus semua', 'f.keyword': 'Kata kunci', 'f.keywordPh': 'Python, bahasa Arab, penggajian…',
