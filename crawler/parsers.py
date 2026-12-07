@@ -184,6 +184,25 @@ def parse_mercor(data: dict, site: dict) -> list[dict]:
     return jobs
 
 
+MERIDIAL_PAY_UNITS = {'hourly': 'hour', 'per_task': 'task', 'per-task': 'task'}
+
+
+def parse_meridial_marketplace(data: dict, site: dict) -> list[dict]:
+    """api.marketplace.inv.tech/marketplace/opportunities/public: 20 per page, no description without login."""
+    jobs = []
+    for o in data.get('opportunities', []):
+        opp_id = o.get('id')
+        unit = o.get('rateUnit') or ''
+        jobs.append(make_job(
+            site['platform'], opp_id, o.get('name', ''), f'https://marketplace.inv.tech/invi/opportunity/{opp_id}',
+            pay_min=o.get('payRateMin'), pay_max=o.get('payRateMax'),
+            pay_currency='USD' if o.get('payRateMin') or o.get('payRateMax') else '',
+            pay_unit=MERIDIAL_PAY_UNITS.get(unit, unit),
+            posted_at=o.get('postedAt'),
+        ))
+    return jobs
+
+
 def parse_generic(data: Any, site: dict) -> list[dict]:
     """For a platform's own JSON endpoint (found in DevTools).
 
@@ -219,5 +238,6 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'lever': parse_lever,
     'ashby': parse_ashby,
     'mercor': parse_mercor,
+    'meridial_marketplace': parse_meridial_marketplace,
     'generic': parse_generic,
 }

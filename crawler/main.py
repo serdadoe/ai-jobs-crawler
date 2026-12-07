@@ -45,6 +45,7 @@ POLITE = ConcurrencySettings(min_concurrency=1, desired_concurrency=1, max_concu
 
 SITES: dict[str, dict] = {}
 JOBS: list[dict] = []
+SEEN_KEYS: set[str] = set()
 STATS: dict[str, dict] = {}
 
 
@@ -84,9 +85,10 @@ def keep(site: dict, title: str) -> bool:
 
 
 def add_job(site: dict, job: dict) -> None:
-    if not job['title'] or not keep(site, job['title']):
+    if not job['title'] or not keep(site, job['title']) or job['job_key'] in SEEN_KEYS:
         stat(site['name'])['skipped'] += 1
         return
+    SEEN_KEYS.add(job['job_key'])
     template = site.get('referral_template')
     job['referral_url'] = template.format(url=job['url'], source_id=job['source_id']) if template else None
     job['site'] = site['name']
@@ -94,10 +96,20 @@ def add_job(site: dict, job: dict) -> None:
     stat(site['name'])['jobs'] += 1
 
 
-def start_request(site: dict, label: str | None = None) -> Request:
+def start_requests(site: dict) -> list[Request]:
+    """One request per page when the site sets "pages" (and optionally "page_param"), else one request."""
+    pages = int(site.get('pages', 1))
+    if pages <= 1:
+        return [start_request(site)]
+    param = site.get('page_param', 'page')
+    joiner = '&' if '?' in site['url'] else '?'
+    return [start_request(site, url=f"{site['url']}{joiner}{param}={n}") for n in range(1, pages + 1)]
+
+
+def start_request(site: dict, label: str | None = None, url: str | None = None) -> Request:
     payload = site.get('payload')
     return Request.from_url(
-        site['url'],
+        url or site['url'],
         method=site.get('method', 'GET'),
         headers=site.get('headers'),
         payload=json.dumps(payload) if isinstance(payload, (dict, list)) else payload,
@@ -134,7 +146,7 @@ async def run_json(sites: list[dict]) -> None:
             add_job(site, job)
         context.log.info(f"[{site['name']}] {stat(site['name'])['jobs']} jobs kept")
 
-    await crawler.run([start_request(s) for s in sites])
+    await crawler.run([request for s in sites for request in start_requests(s)])
 
 
 # ---------- mode: html ----------
