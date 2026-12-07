@@ -1,0 +1,116 @@
+{
+  "sites": [
+    {
+      "name": "mercor",
+      "_note": "Public endpoint used by work.mercor.com/explore; returns every active listing in one response (checked 7 Dec 2026: 376 listings). Put your referral link pattern in referral_template, e.g. \"{url}?referralCode=XXXX\".",
+      "enabled": true,
+      "mode": "json",
+      "parser": "mercor",
+      "platform": "mercor",
+      "url": "https://aws.api.mercor.com/work/listings-explore-page",
+      "referral_template": null
+    },
+    {
+      "name": "greenhouse-meridial",
+      "_note": "Greenhouse board 'agency' belongs to Meridial; every posting is a freelance AI-trainer project (checked 7 Dec 2026: 827 postings), so no title filter.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "greenhouse",
+      "platform": "meridial",
+      "url": "https://boards-api.greenhouse.io/v1/boards/agency/jobs?content=true&pay_transparency=true",
+      "referral_template": null
+    },
+    {
+      "name": "greenhouse-xai",
+      "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
+      "enabled": false,
+      "mode": "json",
+      "parser": "greenhouse",
+      "platform": "xai",
+      "url": "https://boards-api.greenhouse.io/v1/boards/xai/jobs?content=true&pay_transparency=true",
+      "title_include": ["ai tutor"],
+      "referral_template": null
+    },
+    {
+      "name": "lever-example",
+      "_note": "Replace COMPANY with the slug from jobs.lever.co/COMPANY, then set enabled to true.",
+      "enabled": false,
+      "mode": "json",
+      "parser": "lever",
+      "platform": "company-name",
+      "url": "https://api.lever.co/v0/postings/COMPANY?mode=json",
+      "title_include": ["trainer", "tutor"]
+    },
+    {
+      "name": "ashby-example",
+      "_note": "Replace COMPANY with the name from jobs.ashbyhq.com/COMPANY, then set enabled to true.",
+      "enabled": false,
+      "mode": "json",
+      "parser": "ashby",
+      "platform": "company-name",
+      "url": "https://api.ashbyhq.com/posting-api/job-board/COMPANY?includeCompensation=true",
+      "title_include": ["trainer", "tutor"]
+    },
+    {
+      "name": "generic-json-example",
+      "_note": "For a platform's own JSON endpoint found in DevTools (Network > Fetch/XHR). Map each field to its dotted path in the response.",
+      "enabled": false,
+      "mode": "json",
+      "parser": "generic",
+      "platform": "example",
+      "url": "https://example.com/api/jobs",
+      "method": "GET",
+      "items_path": "data.jobs",
+      "fields": {
+        "source_id": "id",
+        "title": "title",
+        "pay_min": "rate.min",
+        "pay_max": "rate.max",
+        "location": "location",
+        "posted_at": "createdAt",
+        "description": "description"
+      },
+      "url_template": "https://example.com/jobs/{source_id}",
+      "pay_currency": "USD",
+      "pay_unit": "hour",
+      "referral_template": null
+    },
+    {
+      "name": "html-example",
+      "_note": "For a site whose job pages are plain HTML. Find the CSS selectors with right-click > Inspect.",
+      "enabled": false,
+      "mode": "html",
+      "platform": "example",
+      "url": "https://example.com/careers",
+      "link_selector": "a",
+      "detail_url_globs": ["https://example.com/careers/jobs/*"],
+      "next_page_selector": "a.next",
+      "selectors": {
+        "title": "h1",
+        "location": ".job-location",
+        "pay": ".job-pay",
+        "description": ".job-description"
+      },
+      "max_jobs": 200
+    },
+    {
+      "name": "browser-example",
+      "_note": "For a site that only shows jobs after JavaScript runs. Slowest mode: use only when json and html fail.",
+      "enabled": false,
+      "mode": "browser",
+      "platform": "example-js",
+      "url": "https://example.com/jobs",
+      "wait_for": "a.job-card",
+      "link_selector": "a.job-card",
+      "detail_url_globs": ["https://example.com/jobs/*"],
+      "detail_wait_for": "h1",
+      "selectors": {
+        "title": "h1",
+        "location": "[data-testid=location]",
+        "pay": "[data-testid=pay]",
+        "description": "main"
+      },
+      "max_jobs": 100
+    }
+  ]
+}
