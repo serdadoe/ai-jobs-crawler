@@ -1,0 +1,263 @@
+"""Config-driven job crawler built on Crawlee for Python.
+
+Reads sites.json, crawls every enabled site, writes output/jobs.json and,
+when N8N_WEBHOOK_URL is set, posts the results to n8n.
+
+Three modes, one per kind of site:
+  json     the site (or its ATS) has a JSON endpoint      -> HttpCrawler
+  html     job pages are plain server-rendered HTML       -> BeautifulSoupCrawler
+  browser  job pages only appear after JavaScript runs    -> PlaywrightCrawler
+
+Usage:
+  python -m crawler.main                     # all enabled sites
+  python -m crawler.main --site mercor
+  python -m crawler.main --dry-run           # never post to n8n
+  python -m crawler.main --needs-browser     # prints true/false (used by the workflow)
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from crawlee import ConcurrencySettings, Glob, Request
+from crawlee.crawlers import (
+    BeautifulSoupCrawler,
+    BeautifulSoupCrawlingContext,
+    HttpCrawler,
+    HttpCrawlingContext,
+)
+from crawlee.storages import RequestQueue
+
+from crawler.parsers import JSON_PARSERS, clean_text, make_job
+from crawler.sender import send_to_n8n
+
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT = ROOT / 'output' / 'jobs.json'
+
+# Be polite: at most 2 requests at once and 30 a minute per crawler.
+POLITE = ConcurrencySettings(min_concurrency=1, desired_concurrency=1, max_concurrency=2, max_tasks_per_minute=30)
+
+SITES: dict[str, dict] = {}
+JOBS: list[dict] = []
+STATS: dict[str, dict] = {}
+
+
+# ---------- helpers ----------
+
+def load_dotenv(path: Path) -> None:
+    """Read KEY=VALUE lines from .env for local runs (GitHub uses repository secrets)."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if line and not line.startswith('#') and '=' in line:
+            key, value = line.split('=', 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+def load_sites(config_path: Path, only: str | None) -> dict[str, dict]:
+    sites = json.loads(config_path.read_text(encoding='utf-8'))['sites']
+    chosen = {s['name']: s for s in sites if (s['name'] == only if only else s.get('enabled', True))}
+    if only and not chosen:
+        sys.exit(f'No site named "{only}" in {config_path.name}')
+    return chosen
+
+
+def stat(site_name: str) -> dict:
+    return STATS.setdefault(site_name, {'mode': SITES[site_name]['mode'], 'jobs': 0, 'skipped': 0, 'errors': 0})
+
+
+def keep(site: dict, title: str) -> bool:
+    """Optional title filters, for boards that mix AI-training roles with other jobs."""
+    t = title.lower()
+    include = [w.lower() for w in site.get('title_include', [])]
+    exclude = [w.lower() for w in site.get('title_exclude', [])]
+    if include and not any(w in t for w in include):
+        return False
+    return not any(w in t for w in exclude)
+
+
+def add_job(site: dict, job: dict) -> None:
+    if not job['title'] or not keep(site, job['title']):
+        stat(site['name'])['skipped'] += 1
+        return
+    template = site.get('referral_template')
+    job['referral_url'] = template.format(url=job['url'], source_id=job['source_id']) if template else None
+    job['site'] = site['name']
+    JOBS.append(job)
+    stat(site['name'])['jobs'] += 1
+
+
+def start_request(site: dict, label: str | None = None) -> Request:
+    payload = site.get('payload')
+    return Request.from_url(
+        site['url'],
+        method=site.get('method', 'GET'),
+        headers=site.get('headers'),
+        payload=json.dumps(payload) if isinstance(payload, (dict, list)) else payload,
+        label=label,
+        user_data={'site': site['name']},
+    )
+
+
+def detail_globs(site: dict) -> list[Glob]:
+    return [Glob(pattern) for pattern in site.get('detail_url_globs', [])]
+
+
+async def count_failures(context, error: Exception) -> None:
+    name = context.request.user_data.get('site')
+    if name in SITES:
+        stat(name)['errors'] += 1
+    context.log.error(f'[{name}] gave up on {context.request.url}: {error}')
+
+
+# ---------- mode: json ----------
+
+async def run_json(sites: list[dict]) -> None:
+    queue = await RequestQueue.open(alias='json')
+    # Documented job-board APIs are meant for programmatic access, so robots.txt
+    # on their API hosts is not consulted here.
+    crawler = HttpCrawler(request_manager=queue, concurrency_settings=POLITE, max_request_retries=2)
+    crawler.failed_request_handler(count_failures)
+
+    @crawler.router.default_handler
+    async def handle(context: HttpCrawlingContext) -> None:
+        site = SITES[context.request.user_data['site']]
+        data = json.loads(await context.http_response.read())
+        for job in JSON_PARSERS[site['parser']](data, site):
+            add_job(site, job)
+        context.log.info(f"[{site['name']}] {stat(site['name'])['jobs']} jobs kept")
+
+    await crawler.run([start_request(s) for s in sites])
+
+
+# ---------- mode: html ----------
+
+async def run_html(sites: list[dict]) -> None:
+    queue = await RequestQueue.open(alias='html')
+    crawler = BeautifulSoupCrawler(
+        request_manager=queue, concurrency_settings=POLITE, max_request_retries=2, respect_robots_txt_file=True,
+    )
+    crawler.failed_request_handler(count_failures)
+
+    @crawler.router.default_handler
+    async def listing(context: BeautifulSoupCrawlingContext) -> None:
+        site = SITES[context.request.user_data['site']]
+        await context.enqueue_links(
+            selector=site.get('link_selector', 'a'), include=detail_globs(site), label='DETAIL',
+            user_data={'site': site['name']}, limit=site.get('max_jobs', 200),
+        )
+        if site.get('next_page_selector'):
+            await context.enqueue_links(selector=site['next_page_selector'], user_data={'site': site['name']})
+
+    @crawler.router.handler('DETAIL')
+    async def detail(context: BeautifulSoupCrawlingContext) -> None:
+        site = SITES[context.request.user_data['site']]
+        found = {}
+        for field, selector in site.get('selectors', {}).items():
+            node = context.soup.select_one(selector)
+            found[field] = clean_text(str(node)) if node else ''
+        url = context.request.loaded_url or context.request.url
+        add_job(site, make_job(site['platform'], url.rstrip('/').rsplit('/', 1)[-1], found.get('title', ''), url,
+                               location=found.get('location', ''), pay_text=found.get('pay', ''),
+                               description=found.get('description', ''), posted_at=found.get('posted_at')))
+
+    await crawler.run([start_request(s) for s in sites])
+
+
+# ---------- mode: browser ----------
+
+async def run_browser(sites: list[dict]) -> None:
+    from crawlee.crawlers import PlaywrightCrawler, PlaywrightCrawlingContext  # heavy import, only when needed
+
+    queue = await RequestQueue.open(alias='browser')
+    launch = {'executable_path': os.environ['BROWSER_EXECUTABLE']} if os.environ.get('BROWSER_EXECUTABLE') else None
+    crawler = PlaywrightCrawler(
+        request_manager=queue, concurrency_settings=POLITE, max_request_retries=2, respect_robots_txt_file=True,
+        headless=True, browser_launch_options=launch,
+    )
+    crawler.failed_request_handler(count_failures)
+
+    async def text_of(page, selector: str) -> str:
+        locator = page.locator(selector).first
+        try:
+            return clean_text(await locator.inner_text(timeout=5_000)) if await locator.count() else ''
+        except Exception:
+            return ''
+
+    @crawler.router.default_handler
+    async def listing(context: PlaywrightCrawlingContext) -> None:
+        site = SITES[context.request.user_data['site']]
+        if site.get('wait_for'):
+            await context.page.wait_for_selector(site['wait_for'], timeout=20_000)
+        await context.enqueue_links(
+            selector=site.get('link_selector', 'a'), include=detail_globs(site), label='DETAIL',
+            user_data={'site': site['name']}, limit=site.get('max_jobs', 200),
+        )
+
+    @crawler.router.handler('DETAIL')
+    async def detail(context: PlaywrightCrawlingContext) -> None:
+        site = SITES[context.request.user_data['site']]
+        if site.get('detail_wait_for'):
+            await context.page.wait_for_selector(site['detail_wait_for'], timeout=20_000)
+        found = {f: await text_of(context.page, sel) for f, sel in site.get('selectors', {}).items()}
+        url = context.page.url
+        add_job(site, make_job(site['platform'], url.rstrip('/').rsplit('/', 1)[-1], found.get('title', ''), url,
+                               location=found.get('location', ''), pay_text=found.get('pay', ''),
+                               description=found.get('description', ''), posted_at=found.get('posted_at')))
+
+    await crawler.run([start_request(s) for s in sites])
+
+
+# ---------- entry point ----------
+
+async def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--config', default=str(ROOT / 'sites.json'))
+    parser.add_argument('--site', help='crawl only this site (by name), even if disabled')
+    parser.add_argument('--dry-run', action='store_true', help='save output/jobs.json but do not post to n8n')
+    parser.add_argument('--needs-browser', action='store_true', help='print true/false and exit')
+    args = parser.parse_args()
+
+    load_dotenv(ROOT / '.env')
+    SITES.update(load_sites(Path(args.config), args.site or None))
+    if args.needs_browser:
+        print('true' if any(s['mode'] == 'browser' for s in SITES.values()) else 'false')
+        return 0
+
+    started = datetime.now(timezone.utc)
+    for mode, runner in (('json', run_json), ('html', run_html), ('browser', run_browser)):
+        group = [s for s in SITES.values() if s['mode'] == mode]
+        for s in group:
+            stat(s['name'])
+        if group:
+            await runner(group)
+
+    run = {
+        'run_id': os.environ.get('GITHUB_RUN_ID') or started.strftime('local-%Y%m%d-%H%M%S'),
+        'started_at': started.isoformat(),
+        'finished_at': datetime.now(timezone.utc).isoformat(),
+        'total_jobs': len(JOBS),
+        'sites': STATS,
+    }
+    OUTPUT.parent.mkdir(exist_ok=True)
+    OUTPUT.write_text(json.dumps({'run': run, 'jobs': JOBS}, indent=2, ensure_ascii=False), encoding='utf-8')
+    print(json.dumps(run, indent=2))
+    print(f'Saved {len(JOBS)} jobs to {OUTPUT.relative_to(ROOT)}')
+
+    if args.dry_run:
+        return 0
+    if not send_to_n8n(JOBS, run):
+        return 1
+    # Fail the GitHub run (so GitHub emails you) when nothing came back and something errored.
+    return 1 if not JOBS and any(s['errors'] for s in STATS.values()) else 0
+
+
+if __name__ == '__main__':
+    sys.exit(asyncio.run(main()))
