@@ -169,7 +169,17 @@ def build(source: Path, target: Path) -> int:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(f'Wrote {len(jobs)} jobs to {target} ({target.stat().st_size // 1024} KB)')
+    stamp_pages(target.parent.parent, data['generated_at'])
     return 0
+
+
+def stamp_pages(site_dir: Path, generated_at: str) -> None:
+    """Give style.css/app.js/i18n.js/config.js links a new ?v= on every deploy,
+    so browsers fetch the new files instead of a cached copy."""
+    stamp = re.sub(r'\D', '', generated_at)[:12]
+    for page in site_dir.glob('*.html'):
+        html = page.read_text(encoding='utf-8')
+        page.write_text(re.sub(r'\?v=[^"]*"', f'?v={stamp}"', html), encoding='utf-8')
 
 
 def main() -> int:
