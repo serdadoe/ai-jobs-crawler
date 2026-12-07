@@ -2,17 +2,29 @@
   "sites": [
     {
       "name": "mercor",
-      "_note": "Public endpoint used by work.mercor.com/explore; returns every active listing in one response (checked 7 Dec 2026: 376 listings). Put your referral link pattern in referral_template, e.g. \"{url}?referralCode=XXXX\".",
+      "_note": "Public endpoint used by work.mercor.com/explore; returns every active listing in one response (checked 7 Dec 2026: 376 listings).",
       "enabled": true,
       "mode": "json",
       "parser": "mercor",
       "platform": "mercor",
       "url": "https://aws.api.mercor.com/work/listings-explore-page",
-      "referral_template": null
+      "referral_template": "{url}?referralCode=7ba7468c-342a-4c0d-934b-6541ab646439&utm_campaign=job&utm_content={source_id}&utm_medium=direct&utm_source=referral"
+    },
+    {
+      "name": "meridial-marketplace",
+      "_note": "Meridial's own marketplace (Invisible). Public list, 20 per page (checked 7 Dec 2026: 32 opportunities on 2 pages); empty extra pages are harmless. No description without login. Mostly different jobs from the Greenhouse board below.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "meridial_marketplace",
+      "platform": "meridial",
+      "url": "https://api.marketplace.inv.tech/marketplace/opportunities/public",
+      "pages": 5,
+      "page_param": "page",
+      "referral_template": "{url}?ref=GTwnQTz2&utm_medium=referral"
     },
     {
       "name": "greenhouse-meridial",
-      "_note": "Greenhouse board 'agency' belongs to Meridial; every posting is a freelance AI-trainer project (checked 7 Dec 2026: 827 postings), so no title filter.",
+      "_note": "Greenhouse board 'agency' belongs to Meridial; every posting is a freelance AI-trainer project (checked 7 Dec 2026: 827 postings), so no title filter. Applications go through Greenhouse, so there is no referral link for these.",
       "enabled": true,
       "mode": "json",
       "parser": "greenhouse",
