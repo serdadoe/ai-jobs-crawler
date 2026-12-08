@@ -34,15 +34,27 @@
     },
     {
       "name": "micro1",
-      "_note": "jobs.micro1.ai/sitemap.xml lists every open role as /post/<uuid> (408 on 8 Dec 2026). Each page's Next.js data carries a schema.org JobPosting (title, description, eligible countries, valid-through) and micro1's own job record (status, hourly pay), read by the sitemap mode. Add referral_template once the micro1 referral link format is known.",
+      "_note": "The public API behind www.micro1.ai/experts/opportunities (checked 8 Dec 2026: 359 expert roles, at most 100 per page). It has title, pay, skills and date but no description or eligible countries. The job pages (jobs.micro1.ai/post/...) hold those, but they answer 403 to GitHub's servers, so they are not crawled. Add referral_template once the micro1 referral link format is known.",
       "enabled": true,
-      "mode": "sitemap",
+      "mode": "json",
+      "parser": "micro1",
       "platform": "micro1",
-      "url": "https://jobs.micro1.ai/sitemap.xml",
-      "detail_url_contains": "/post/",
-      "max_jobs": 800,
-      "referral_template": null,
-      "page_extras": "micro1"
+      "url": "https://prod-api.micro1.ai/api/v1/job/portal?limit=100&keyword=",
+      "method": "POST",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "payload": {
+        "action": "get_all_jobs",
+        "filters": {
+          "type": [
+            "EXPERT"
+          ]
+        }
+      },
+      "pages": 6,
+      "page_param": "page",
+      "referral_template": null
     },
     {
       "name": "greenhouse-xai",
