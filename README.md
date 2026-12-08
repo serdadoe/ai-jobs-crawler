@@ -18,7 +18,7 @@ python -m crawler.main --dry-run             # writes output/jobs.json, sends no
 | File | What it is |
 | --- | --- |
 | `sites.json` | One entry per source. Set `enabled` to `true` to crawl it. |
-| `crawler/main.py` | Runs the crawl (modes: `json`, `html`, `browser`). |
+| `crawler/main.py` | Runs the crawl (modes: `json`, `sitemap`, `html`, `browser`). `sitemap` reads a sitemap.xml and the schema.org JobPosting on each listed page (used for micro1). |
 | `crawler/parsers.py` | Greenhouse, Lever, Ashby and generic JSON parsers. |
 | `crawler/sender.py` | Posts results to n8n in batches of 100. |
 | `.github/workflows/crawl.yml` | Every 6 hours (and on "Run workflow"): crawl, send to n8n, publish the website. |

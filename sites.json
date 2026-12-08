@@ -33,6 +33,18 @@
       "referral_template": null
     },
     {
+      "name": "micro1",
+      "_note": "jobs.micro1.ai/sitemap.xml lists every open role as /post/<uuid> (408 on 8 Dec 2026). Each page's Next.js data carries a schema.org JobPosting (title, description, eligible countries, valid-through) and micro1's own job record (status, hourly pay), read by the sitemap mode. Add referral_template once the micro1 referral link format is known.",
+      "enabled": true,
+      "mode": "sitemap",
+      "platform": "micro1",
+      "url": "https://jobs.micro1.ai/sitemap.xml",
+      "detail_url_contains": "/post/",
+      "max_jobs": 800,
+      "referral_template": null,
+      "page_extras": "micro1"
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,
@@ -40,7 +52,9 @@
       "parser": "greenhouse",
       "platform": "xai",
       "url": "https://boards-api.greenhouse.io/v1/boards/xai/jobs?content=true&pay_transparency=true",
-      "title_include": ["ai tutor"],
+      "title_include": [
+        "ai tutor"
+      ],
       "referral_template": null
     },
     {
@@ -51,7 +65,10 @@
       "parser": "lever",
       "platform": "company-name",
       "url": "https://api.lever.co/v0/postings/COMPANY?mode=json",
-      "title_include": ["trainer", "tutor"]
+      "title_include": [
+        "trainer",
+        "tutor"
+      ]
     },
     {
       "name": "ashby-example",
@@ -61,7 +78,10 @@
       "parser": "ashby",
       "platform": "company-name",
       "url": "https://api.ashbyhq.com/posting-api/job-board/COMPANY?includeCompensation=true",
-      "title_include": ["trainer", "tutor"]
+      "title_include": [
+        "trainer",
+        "tutor"
+      ]
     },
     {
       "name": "generic-json-example",
@@ -95,7 +115,9 @@
       "platform": "example",
       "url": "https://example.com/careers",
       "link_selector": "a",
-      "detail_url_globs": ["https://example.com/careers/jobs/*"],
+      "detail_url_globs": [
+        "https://example.com/careers/jobs/*"
+      ],
       "next_page_selector": "a.next",
       "selectors": {
         "title": "h1",
@@ -114,7 +136,9 @@
       "url": "https://example.com/jobs",
       "wait_for": "a.job-card",
       "link_selector": "a.job-card",
-      "detail_url_globs": ["https://example.com/jobs/*"],
+      "detail_url_globs": [
+        "https://example.com/jobs/*"
+      ],
       "detail_wait_for": "h1",
       "selectors": {
         "title": "h1",
