@@ -9,14 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       site:
-        description: "Crawl only this site (blank = all enabled sites). A single-site run does not update the website."
+        description: "Crawl only this site (blank = all enabled sites)."
         required: false
         default: ""
-  # Redeploy straight away when the website, crawler or site list changes.
+  # Crawl straight away when the crawler or site list changes.
   push:
     branches: [main]
     paths:
-      - "site/**"
       - "crawler/**"
       - "sites.json"
       - ".github/workflows/crawl.yml"
@@ -26,19 +25,15 @@ concurrency:
   group: crawl-jobs
   cancel-in-progress: false
 
-# pages + id-token let the run publish the website to GitHub Pages.
+# The website lives in serdadoe/codavibe-jobs, which reads the jobs back from
+# Supabase 30 minutes after each scheduled crawl.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
   crawl:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
 
@@ -66,24 +61,6 @@ jobs:
           SITE: ${{ inputs.site }}
           N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
           N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
-
-      # The website is rebuilt even if sending to n8n failed, as long as the
-      # crawl produced jobs. A crawl with no jobs keeps the previous website.
-      - name: Build the website data
-        id: build
-        if: (success() || failure()) && !inputs.site && hashFiles('output/jobs.json') != ''
-        run: python -m crawler.build_site
-
-      - name: Upload the website
-        if: (success() || failure()) && steps.build.outcome == 'success'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - name: Publish the website
-        id: deployment
-        if: (success() || failure()) && steps.build.outcome == 'success'
-        uses: actions/deploy-pages@v4
 
       - name: Keep the results for 7 days (for debugging)
         if: always()
