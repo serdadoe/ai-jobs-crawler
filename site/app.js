@@ -9,7 +9,7 @@
   var COUNTRIES = ['ID', 'MY', 'PH', 'VN', 'TH', 'SG', 'IN', 'GB', 'US', 'OTHER'];
   var FIELDS = ['coding', 'finance', 'law', 'languages', 'audio', 'stem', 'design', 'generalist'];
   var PLATFORMS = { mercor: 'Mercor', meridial: 'Meridial', micro1: 'micro1', turing: 'Turing', dataannotation: 'DataAnnotation' };
-  var COMING = ['turing', 'dataannotation'];  // platform keys; a card disappears once that platform has jobs
+  var COMING = ['micro1', 'turing', 'dataannotation'];  // platform keys; a card disappears once that platform has jobs
   var ICONS = {
     coding: 'M8 8l-4 4 4 4M16 8l4 4-4 4', finance: 'M4 19h16M7 16V9M12 16V5M17 16v-4',
     law: 'M12 4v16M7 20h10M5 8h14M5 8l-2.5 5h5zM19 8l-2.5 5h5z',
