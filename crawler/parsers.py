@@ -233,6 +233,206 @@ def parse_generic(data: Any, site: dict) -> list[dict]:
     return jobs
 
 
+# ---------- page parsers (schema.org JobPosting inside a job's own HTML page) ----------
+
+SCHEMA_PAY_UNITS = {'HOUR': 'hour', 'DAY': 'day', 'WEEK': 'week', 'MONTH': 'month', 'YEAR': 'year'}
+LD_JSON = re.compile(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', re.S | re.I)
+NEXT_FLIGHT = re.compile(r'self\.__next_f\.push\(\[\d+,\s*("(?:[^"\\]|\\.)*")\]\)', re.S)
+
+
+def _job_postings(node: Any) -> list[dict]:
+    """Every dict with @type JobPosting inside a JSON-LD value (handles lists and @graph)."""
+    if isinstance(node, list):
+        return [p for item in node for p in _job_postings(item)]
+    if not isinstance(node, dict):
+        return []
+    kind = node.get('@type')
+    if kind == 'JobPosting' or (isinstance(kind, list) and 'JobPosting' in kind):
+        return [node]
+    return _job_postings(node.get('@graph', []))
+
+
+def next_flight(page: str) -> str:
+    """The text of a Next.js App Router page's self.__next_f.push([1, "..."]) chunks, joined."""
+    import json
+
+    chunks = []
+    for literal in NEXT_FLIGHT.findall(page):
+        try:
+            chunks.append(json.loads(literal))
+        except ValueError:
+            continue
+    return ''.join(chunks)
+
+
+def find_object(text: str, marker: str, accept: Callable[[Any], bool], tries: int = 60) -> Any:
+    """The first JSON object in text that contains marker and passes accept(), found by walking back to its '{'."""
+    import json
+
+    decoder = json.JSONDecoder()
+    for hit in re.finditer(marker, text):
+        start = hit.start()
+        for _ in range(tries):
+            start = text.rfind('{', 0, start)
+            if start < 0:
+                break
+            try:
+                obj, _end = decoder.raw_decode(text, start)
+            except ValueError:
+                continue
+            if accept(obj):
+                return obj
+    return None
+
+
+def find_job_posting(page: str, flight: str | None = None) -> dict | None:
+    """schema.org JobPosting from a page: first <script type=application/ld+json>, then Next.js flight data."""
+    import json
+
+    for block in LD_JSON.findall(page):
+        try:
+            found = _job_postings(json.loads(html.unescape(block.strip())))
+        except ValueError:
+            continue
+        if found:
+            return found[0]
+    flight = next_flight(page) if flight is None else flight
+    # <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(...)}}> arrives as a string.
+    for literal in re.findall(r'"__html"\s*:\s*("(?:[^"\\]|\\.)*")', flight):
+        try:
+            found = _job_postings(json.loads(json.loads(literal)))
+        except (ValueError, TypeError):
+            continue
+        if found:
+            return found[0]
+    obj = find_object(flight, r'"@type"\s*:\s*"JobPosting"', lambda o: bool(_job_postings(o)))
+    return _job_postings(obj)[0] if obj else None
+
+
+def _names(value: Any) -> list[str]:
+    """'India' / {'name': 'India'} / [{'@type': 'Country', 'name': 'India'}, ...] -> ['India', ...]."""
+    if isinstance(value, list):
+        return [n for v in value for n in _names(v)]
+    if isinstance(value, dict):
+        address = value.get('address') if isinstance(value.get('address'), dict) else {}
+        name = value.get('name') or _country(address.get('addressCountry'))
+        return _names(name) if name else []
+    return [str(value).strip()] if value not in (None, '') else []
+
+
+def parse_job_posting(posting: dict, url: str, site: dict) -> dict | None:
+    """One schema.org JobPosting -> make_job(). None when the posting says it has expired."""
+    valid_through = posting.get('validThrough')
+    if valid_through:
+        try:
+            ends = datetime.fromisoformat(str(valid_through).replace('Z', '+00:00'))
+            if ends.tzinfo is None:
+                ends = ends.replace(tzinfo=timezone.utc)
+            if ends < datetime.now(timezone.utc):
+                return None
+        except ValueError:
+            pass
+
+    remote = str(posting.get('jobLocationType', '')).upper() == 'TELECOMMUTE'
+    places = []
+    locations = posting.get('jobLocation') or []
+    for loc in locations if isinstance(locations, list) else [locations]:
+        if isinstance(loc, dict) and isinstance(loc.get('address'), dict):
+            a = loc['address']
+            parts = [a.get('addressLocality'), a.get('addressRegion'), _country(a.get('addressCountry'))]
+            places.append(', '.join(p for p in parts if p))
+    eligible = _names(posting.get('applicantLocationRequirements'))
+    location = 'Remote' if remote else '; '.join(p for p in places if p)
+    if eligible:
+        location = f"{location} (eligible: {', '.join(eligible)})" if location else ', '.join(eligible)
+
+    salary = posting.get('baseSalary') or {}
+    value = salary.get('value') if isinstance(salary, dict) else None
+    pay_min = pay_max = None
+    unit = ''
+    if isinstance(value, dict):
+        pay_min = _number(value.get('minValue', value.get('value')))
+        pay_max = _number(value.get('maxValue')) or pay_min
+        unit = SCHEMA_PAY_UNITS.get(str(value.get('unitText', '')).upper(), str(value.get('unitText', '')).lower())
+    elif value is not None:
+        pay_min = pay_max = _number(value)
+
+    kind = posting.get('employmentType') or ''
+    if isinstance(kind, list):
+        kind = ', '.join(kind)
+    identifier = posting.get('identifier')
+    if isinstance(identifier, dict):
+        identifier = identifier.get('value')
+    source_id = identifier or url.rstrip('/').rsplit('/', 1)[-1]
+
+    return make_job(
+        site['platform'], source_id, posting.get('title', ''), url,
+        location=location,
+        employment_type=str(kind).replace('_', ' ').title(),
+        pay_min=pay_min, pay_max=pay_max,
+        pay_currency=(salary.get('currency') if isinstance(salary, dict) else '') or ('USD' if pay_min else ''),
+        pay_unit=unit,
+        description=posting.get('description', ''),
+        posted_at=posting.get('datePosted'),
+    )
+
+
+def _country(value: Any) -> str:
+    if isinstance(value, dict):
+        return value.get('name') or ''
+    return str(value or '')
+
+
+def _number(value: Any) -> float | None:
+    try:
+        return float(value) if value not in (None, '') else None
+    except (TypeError, ValueError):
+        return None
+
+
+def micro1_extras(flight: str) -> dict | None:
+    """micro1 post pages also carry the job record itself: status and pay, which the JobPosting leaves out."""
+    record = find_object(flight, r'"client_job_id"', lambda o: isinstance(o, dict) and 'job_status' in o)
+    if not record:
+        return None
+    hourly = record.get('ideal_hourly_rate') or {}
+    extras = {'status': str(record.get('job_status') or '').lower()}
+    if isinstance(hourly, dict) and (hourly.get('min') or hourly.get('max')):
+        extras.update(pay_min=_number(hourly.get('min')), pay_max=_number(hourly.get('max')), pay_unit='hour')
+    elif record.get('ideal_monthly_salary_min') or record.get('ideal_monthly_salary_max'):
+        extras.update(pay_min=_number(record.get('ideal_monthly_salary_min')),
+                      pay_max=_number(record.get('ideal_monthly_salary_max')), pay_unit='month')
+    elif record.get('ideal_yearly_compensation'):
+        extras.update(pay_min=_number(record.get('ideal_yearly_compensation')), pay_unit='year')
+    return extras
+
+
+PAGE_EXTRAS: dict[str, Callable[[str], dict | None]] = {'micro1': micro1_extras}
+
+
+def parse_jobposting_page(page: str, url: str, site: dict) -> dict | None:
+    """A job page -> make_job(), or None when there is no open posting.
+
+    sites.json "page_extras" names a PAGE_EXTRAS reader for data the JobPosting lacks (status, pay).
+    """
+    flight = next_flight(page)
+    posting = find_job_posting(page, flight)
+    if not posting:
+        return None
+    job = parse_job_posting(posting, url, site)
+    reader = PAGE_EXTRAS.get(site.get('page_extras', ''))
+    extras = reader(flight) if (job and reader) else None
+    if extras:
+        if extras.get('status') and extras['status'] != 'open':
+            return None
+        if extras.get('pay_min') or extras.get('pay_max'):
+            job['pay_min'] = extras.get('pay_min')
+            job['pay_max'] = extras.get('pay_max') or extras.get('pay_min')
+            job['pay_unit'] = extras['pay_unit']
+            job['pay_currency'] = job['pay_currency'] or 'USD'
+    return job
+
+
 JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'greenhouse': parse_greenhouse,
     'lever': parse_lever,

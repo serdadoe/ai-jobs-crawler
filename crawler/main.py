@@ -3,8 +3,9 @@
 Reads sites.json, crawls every enabled site, writes output/jobs.json and,
 when N8N_WEBHOOK_URL is set, posts the results to n8n.
 
-Three modes, one per kind of site:
+Four modes, one per kind of site:
   json     the site (or its ATS) has a JSON endpoint      -> HttpCrawler
+  sitemap  sitemap.xml lists job pages that carry a schema.org JobPosting -> HttpCrawler
   html     job pages are plain server-rendered HTML       -> BeautifulSoupCrawler
   browser  job pages only appear after JavaScript runs    -> PlaywrightCrawler
 
@@ -19,8 +20,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import html
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,7 +37,7 @@ from crawlee.crawlers import (
 )
 from crawlee.storages import RequestQueue
 
-from crawler.parsers import JSON_PARSERS, clean_text, make_job
+from crawler.parsers import JSON_PARSERS, clean_text, make_job, parse_jobposting_page
 from crawler.sender import send_to_n8n
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -149,6 +152,60 @@ async def run_json(sites: list[dict]) -> None:
     await crawler.run([request for s in sites for request in start_requests(s)])
 
 
+# ---------- mode: sitemap ----------
+
+LOC = re.compile(r'<loc>\s*(.*?)\s*</loc>', re.S | re.I)
+# Many small pages from one host: a little faster than POLITE, still gentle.
+SITEMAP_PACE = ConcurrencySettings(min_concurrency=1, desired_concurrency=2, max_concurrency=3, max_tasks_per_minute=60)
+
+
+async def run_sitemap(sites: list[dict]) -> None:
+    """Read sitemap.xml (or a sitemap index), then each job page's schema.org JobPosting.
+
+    sites.json: "url" is the sitemap, "detail_url_contains" picks the job pages
+    (e.g. "/post/"), "max_jobs" caps how many pages are fetched per run.
+    """
+    queue = await RequestQueue.open(alias='sitemap')
+    crawler = HttpCrawler(
+        request_manager=queue, concurrency_settings=SITEMAP_PACE, max_request_retries=2, respect_robots_txt_file=True,
+    )
+    crawler.failed_request_handler(count_failures)
+
+    @crawler.router.default_handler
+    async def sitemap(context: HttpCrawlingContext) -> None:
+        site = SITES[context.request.user_data['site']]
+        xml = (await context.http_response.read()).decode('utf-8', 'replace')
+        urls = [html.unescape(u) for u in LOC.findall(xml)]
+        if '<sitemapindex' in xml:
+            await context.add_requests([
+                Request.from_url(u, user_data={'site': site['name']}) for u in urls
+            ])
+            return
+        wanted = site.get('detail_url_contains', '')
+        pages = [u for u in urls if wanted in u]
+        limit = int(site.get('max_jobs', 1000))
+        pages = pages[:max(0, limit - stat(site['name']).setdefault('pages', 0))]
+        stat(site['name'])['pages'] += len(pages)
+        await context.add_requests([
+            Request.from_url(u, label='DETAIL', user_data={'site': site['name']}) for u in pages
+        ])
+        context.log.info(f"[{site['name']}] {len(pages)} job pages queued from {context.request.url}")
+
+    @crawler.router.handler('DETAIL')
+    async def detail(context: HttpCrawlingContext) -> None:
+        site = SITES[context.request.user_data['site']]
+        page = (await context.http_response.read()).decode('utf-8', 'replace')
+        url = context.request.url
+        job = parse_jobposting_page(page, url, site)
+        if job is None:
+            stat(site['name'])['skipped'] += 1
+            context.log.warning(f"[{site['name']}] no open JobPosting on {url}")
+            return
+        add_job(site, job)
+
+    await crawler.run([start_request(s) for s in sites])
+
+
 # ---------- mode: html ----------
 
 async def run_html(sites: list[dict]) -> None:
@@ -244,7 +301,7 @@ async def main() -> int:
         return 0
 
     started = datetime.now(timezone.utc)
-    for mode, runner in (('json', run_json), ('html', run_html), ('browser', run_browser)):
+    for mode, runner in (('json', run_json), ('sitemap', run_sitemap), ('html', run_html), ('browser', run_browser)):
         group = [s for s in SITES.values() if s['mode'] == mode]
         for s in group:
             stat(s['name'])
