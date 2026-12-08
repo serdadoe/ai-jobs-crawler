@@ -203,6 +203,40 @@ def parse_meridial_marketplace(data: dict, site: dict) -> list[dict]:
     return jobs
 
 
+def parse_micro1(data: dict, site: dict) -> list[dict]:
+    """prod-api.micro1.ai/api/v1/job/portal (POST, action get_all_jobs): what www.micro1.ai/experts/opportunities shows.
+
+    No description or eligible countries here (those sit on the job pages, which block cloud servers),
+    so the required skills stand in for the description.
+    """
+    jobs = []
+    for j in data.get('data') or []:
+        job_id = j.get('job_id')
+        if not job_id:
+            continue
+        hourly = j.get('ideal_hourly_rate') or {}
+        pay_min = pay_max = None
+        unit = ''
+        if isinstance(hourly, dict) and (hourly.get('min') or hourly.get('max')):
+            pay_min, pay_max, unit = _number(hourly.get('min')), _number(hourly.get('max')), 'hour'
+        elif j.get('ideal_monthly_salary_min') or j.get('ideal_monthly_salary_max'):
+            pay_min, pay_max, unit = _number(j.get('ideal_monthly_salary_min')), _number(j.get('ideal_monthly_salary_max')), 'month'
+        elif j.get('ideal_yearly_compensation'):
+            pay_min, unit = _number(j.get('ideal_yearly_compensation')), 'year'
+        skills = j.get('skills') or []
+        if isinstance(skills, str):
+            skills = [skills]
+        jobs.append(make_job(
+            site['platform'], job_id, j.get('job_name', ''), f'https://jobs.micro1.ai/post/{job_id}',
+            location='Remote',
+            employment_type=str(j.get('engagement_type') or 'Contract').replace('-', ' ').title(),
+            pay_min=pay_min, pay_max=pay_max or pay_min, pay_currency='USD' if pay_min else '', pay_unit=unit,
+            description=('Required skills: ' + ', '.join(str(x) for x in skills)) if skills else '',
+            posted_at=(j.get('date_posted') or '').replace(' ', 'T') + ('Z' if j.get('date_posted') else '') or None,
+        ))
+    return jobs
+
+
 def parse_generic(data: Any, site: dict) -> list[dict]:
     """For a platform's own JSON endpoint (found in DevTools).
 
@@ -439,5 +473,6 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'ashby': parse_ashby,
     'mercor': parse_mercor,
     'meridial_marketplace': parse_meridial_marketplace,
+    'micro1': parse_micro1,
     'generic': parse_generic,
 }
