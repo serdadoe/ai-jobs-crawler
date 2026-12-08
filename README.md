@@ -21,24 +21,15 @@ python -m crawler.main --dry-run             # writes output/jobs.json, sends no
 | `crawler/main.py` | Runs the crawl (modes: `json`, `sitemap`, `html`, `browser`). `sitemap` reads a sitemap.xml and the schema.org JobPosting on each listed page (built for micro1, but its job pages block cloud servers, so micro1 now uses its public JSON API). |
 | `crawler/parsers.py` | Greenhouse, Lever, Ashby and generic JSON parsers. |
 | `crawler/sender.py` | Posts results to n8n in batches of 100. |
-| `.github/workflows/crawl.yml` | Every 6 hours (and on "Run workflow"): crawl, send to n8n, publish the website. |
+| `.github/workflows/crawl.yml` | Every 6 hours (and on "Run workflow"): crawl and send to n8n. |
 
-## Website (GitHub Pages)
+## Website
 
-The `site/` folder is a static website in English and Bahasa Indonesia (EN/ID switch in the header).
-After every full crawl, `crawler/build_site.py` writes `site/data/jobs.json` and the workflow
-publishes `site/` to GitHub Pages. Pushing a change to `site/`, `crawler/` or `sites.json` redeploys it.
+The website now lives in its own repo, [serdadoe/codavibe-jobs](https://github.com/serdadoe/codavibe-jobs),
+published at https://serdadoe.github.io/codavibe-jobs/. It reads the open jobs from Supabase
+30 minutes after each scheduled crawl, so this repo only crawls and sends to n8n.
 
-| File | What it is |
-| --- | --- |
-| `site/index.html`, `jobs.html`, `job.html` | Home, job list with filters, job detail |
-| `site/app.js` | Draws the pages from `data/jobs.json` |
-| `site/i18n.js` | Every interface text in EN and ID |
-| `site/config.js` | Site name and Telegram bot link (empty = "Coming soon") |
-| `crawler/build_site.py` | Adds field, who can apply, excerpt and flags to each job |
-
-Preview locally: `python -m crawler.main --dry-run && python -m crawler.build_site`, then
-`python -m http.server -d site 8000` and open http://localhost:8000.
+The `site/` folder and `crawler/build_site.py` here are the old copy and are no longer published.
 
 ## Secrets (GitHub > Settings > Secrets and variables > Actions)
 
