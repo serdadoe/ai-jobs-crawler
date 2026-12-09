@@ -49,6 +49,17 @@
       "referral_template": "{url}?referralCode=da252668-8d2a-450a-a341-c2079cc79837&utm_source=referral&utm_medium=share&utm_campaign=job_referral"
     },
     {
+      "name": "afterquery",
+      "group": 5,
+      "_note": "Public JSON behind experts.afterquery.com/apply (9 Dec 2026: 273 jobs + 9 expert pools, pay as $N/hr). AfterQuery gives one invite link per expert, not per job: it saves the code in the visitor's browser for 30 days and opens the job list, so every AfterQuery job uses the same link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "afterquery",
+      "platform": "afterquery",
+      "url": "https://experts.afterquery.com/api/jobs/listings",
+      "referral_template": "https://experts.afterquery.com/invite/277DB606"
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,
