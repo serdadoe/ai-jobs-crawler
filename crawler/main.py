@@ -13,7 +13,8 @@ Groups: each site has a "group" from 1 to 8 in sites.json. The scheduled workflo
 crawls one group an hour (group 1 at 00:17, 08:17 and 16:17 UTC, group 2 an hour
 later, and so on), so every site is crawled 3 times a day. A site without a group
 is placed in the group with the fewest sites (an empty group first, the lowest
-number on a tie), in the order the sites appear in sites.json.
+number on a tie), in the order the sites appear in sites.json. Switched-off sites
+that have a group keep their place.
 
 Usage:
   python -m crawler.main                     # all enabled sites
@@ -78,17 +79,17 @@ GROUPS = 8
 
 def assign_groups(sites: list[dict]) -> None:
     """Give every enabled site without a valid "group" one: the group with the fewest
-    enabled sites, so empty groups fill first (lowest number on a tie)."""
+    sites, so empty groups fill first (lowest number on a tie). A switched-off site that
+    has a group (micro1) keeps holding its place."""
     counts = {g: 0 for g in range(1, GROUPS + 1)}
     for s in sites:
-        if s.get('enabled', True) and s.get('group') in counts:
+        if s.get('group') in counts:
             counts[s['group']] += 1
     for s in sites:
-        if s.get('group') not in counts:
+        if s.get('group') not in counts and s.get('enabled', True):
             g = min(counts, key=lambda k: (counts[k], k))
             s['group'] = g
-            if s.get('enabled', True):
-                counts[g] += 1
+            counts[g] += 1
 
 
 def load_sites(config_path: Path, only: str | None, group: int | None = None) -> dict[str, dict]:
@@ -99,7 +100,7 @@ def load_sites(config_path: Path, only: str | None, group: int | None = None) ->
         if not chosen:
             sys.exit(f'No site named "{only}" in {config_path.name}')
         return chosen
-    return {s['name']: s for s in sites if s.get('enabled', True) and (group is None or s['group'] == group)}
+    return {s['name']: s for s in sites if s.get('enabled', True) and (group is None or s.get('group') == group)}
 
 
 def show_groups(config_path: Path) -> None:
@@ -107,7 +108,7 @@ def show_groups(config_path: Path) -> None:
     assign_groups(sites)
     for g in range(1, GROUPS + 1):
         hours = ', '.join(f'{h:02d}:17' for h in range(g - 1, 24, GROUPS))
-        names = [s['name'] for s in sites if s['group'] == g and s.get('enabled', True)]
+        names = [s['name'] + ('' if s.get('enabled', True) else ' (off)') for s in sites if s.get('group') == g]
         print(f'Group {g} ({hours} UTC): ' + (', '.join(names) or '-'))
 
 
