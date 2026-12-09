@@ -518,3 +518,68 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'afterquery': parse_afterquery,
     'generic': parse_generic,
 }
+
+
+DA_KEEP = ('Overview', 'What you\u2019ll actually do', "What you'll actually do", 'Roles this fits',
+           'What we look for', 'Compensation')
+
+
+def parse_dataannotation_page(page: str, url: str, site: dict) -> dict | None:
+    """A dataannotation.tech/job-board/<role> page -> make_job().
+
+    The pages are evergreen role descriptions (no posted date). Only the role's own
+    sections are kept; "How it works", "About DataAnnotation", "Similar roles" and the
+    live "hired recently" counters are left out, so the description (and its hash)
+    only changes when the role itself changes. The side panel gives the top hourly rate
+    ("Hourly rate up to $150+ / hour"), location, commitment and type.
+    """
+    from bs4 import BeautifulSoup  # crawlee[beautifulsoup] installs it
+
+    soup = BeautifulSoup(page, 'html.parser')
+    h1 = soup.find('h1')
+    title = h1.get_text(' ', strip=True) if h1 else ''
+    if not title:
+        return None
+    parts = []
+    for section in soup.select('article section.rd-section'):
+        h2 = section.find('h2')
+        heading = h2.get_text(' ', strip=True) if h2 else ''
+        if heading not in DA_KEEP:
+            continue
+        lines = []
+        for el in section.find_all(['p', 'li']):
+            text = el.get_text(' ', strip=True)
+            if text:
+                lines.append(('- ' if el.name == 'li' else '') + text)
+        if lines:
+            parts.append(heading.replace('\u2019', "'") + ':\n' + '\n'.join(lines))
+    rail = {}
+    aside = soup.select_one('aside.rail')
+    if aside:
+        for row in aside.select('.rail-row'):
+            cells = [c.get_text(' ', strip=True) for c in row.find_all('span')]
+            if len(cells) >= 2:
+                rail[cells[0].lower()] = cells[1]
+        rate = aside.select_one('.rail-rate')
+        label = aside.select_one('.rail-label')
+        if rate:
+            rail['rate'] = (label.get_text(' ', strip=True) + ' ' if label else '') + rate.get_text(' ', strip=True)
+    rate_text = rail.get('rate', '')
+    amounts = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', rate_text.replace(',', ''))]
+    up_to = 'up to' in rate_text.lower()
+    slug = url.rstrip('/').rsplit('/', 1)[-1]
+    commitment = ', '.join(v for v in (rail.get('commitment'), rail.get('type')) if v)
+    return make_job(
+        site['platform'], slug, title, url,
+        location=rail.get('location', 'Remote'),
+        employment_type=rail.get('type', 'Independent contractor'),
+        pay_text=re.sub(r'\s+', ' ', rate_text).strip().capitalize() if rate_text else '',
+        pay_min=None if up_to else (min(amounts) if amounts else None),
+        pay_max=max(amounts) if amounts else None,
+        pay_currency='USD' if amounts and '$' in rate_text else '',
+        pay_unit='hour' if amounts and 'hour' in rate_text.lower() else '',
+        description='\n\n'.join(parts) + (f'\n\nCommitment: {commitment}' if commitment else ''),
+    )
+
+
+PAGE_PARSERS: dict[str, Callable[[str, str, dict], dict | None]] = {'dataannotation': parse_dataannotation_page}

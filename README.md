@@ -53,8 +53,12 @@ current plan. Hours with no sites end the run in a few seconds.
 
 Run workflow (Actions tab) takes a site name, a group number, or neither (every
 enabled site). n8n summarises new jobs every hour at :32, and the website repo
-publishes every 3 hours at :47. Jobs not seen for 2 days are closed (7 days for micro1 and AfterQuery, which are
-refreshed from a home computer rather than GitHub).
+publishes every 3 hours at :47. Jobs not seen for 2 days are closed (3 days for DataAnnotation, which is crawled once a
+day, and 7 days for micro1 and AfterQuery, which are refreshed from a home computer
+rather than GitHub).
+
+A site with `"daily": true` (DataAnnotation) is crawled only in its group's first slot
+of the day; manual runs always include it.
 
 ## Website
 

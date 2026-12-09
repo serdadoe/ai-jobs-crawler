@@ -60,6 +60,20 @@
       "referral_template": "https://experts.afterquery.com/invite/277DB606"
     },
     {
+      "name": "dataannotation",
+      "group": 6,
+      "daily": true,
+      "_note": "DataAnnotation's own job board: www.dataannotation.tech/job-board/<role>, all listed in sitemap.xml (134 roles on 9 Dec 2026; robots.txt allows crawling). Evergreen role pages with no posted date, so crawled once a day (group 6, 05:17 UTC) and closed after 3 days unseen. Apply goes to the role page (no referral code yet).",
+      "enabled": true,
+      "mode": "sitemap",
+      "platform": "dataannotation",
+      "url": "https://www.dataannotation.tech/sitemap.xml",
+      "detail_url_contains": "/job-board/",
+      "max_jobs": 300,
+      "page_parser": "dataannotation",
+      "referral_template": null
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,

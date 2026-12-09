@@ -11,7 +11,8 @@ Four modes, one per kind of site:
 
 Groups: each site has a "group" from 1 to 8 in sites.json. The scheduled workflow
 crawls one group an hour (group 1 at 00:17, 08:17 and 16:17 UTC, group 2 an hour
-later, and so on), so every site is crawled 3 times a day. A site without a group
+later, and so on), so every site is crawled 3 times a day ("daily": true sites only in
+the group's first slot). A site without a group
 is placed in the group with the fewest sites (an empty group first, the lowest
 number on a tie), in the order the sites appear in sites.json. Switched-off sites
 that have a group keep their place.
@@ -46,7 +47,7 @@ from crawlee.crawlers import (
 )
 from crawlee.storages import RequestQueue
 
-from crawler.parsers import JSON_PARSERS, clean_text, make_job, parse_jobposting_page
+from crawler.parsers import JSON_PARSERS, PAGE_PARSERS, clean_text, make_job, parse_jobposting_page
 from crawler.sender import send_to_n8n
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -100,7 +101,17 @@ def load_sites(config_path: Path, only: str | None, group: int | None = None) ->
         if not chosen:
             sys.exit(f'No site named "{only}" in {config_path.name}')
         return chosen
-    return {s['name']: s for s in sites if s.get('enabled', True) and (group is None or s.get('group') == group)}
+    hour = datetime.now(timezone.utc).hour
+    chosen = {}
+    for s in sites:
+        if not s.get('enabled', True) or (group is not None and s.get('group') != group):
+            continue
+        # "daily": true -> in scheduled (group) runs, only the group's first slot of the day
+        # (group 6 at 05:17 UTC), with an hour's slack for runs GitHub starts late.
+        if group is not None and s.get('daily') and hour not in (group - 1, group):
+            continue
+        chosen[s['name']] = s
+    return chosen
 
 
 def show_groups(config_path: Path) -> None:
@@ -202,7 +213,8 @@ async def run_sitemap(sites: list[dict]) -> None:
     """Read sitemap.xml (or a sitemap index), then each job page's schema.org JobPosting.
 
     sites.json: "url" is the sitemap, "detail_url_contains" picks the job pages
-    (e.g. "/post/"), "max_jobs" caps how many pages are fetched per run.
+    (e.g. "/post/"), "max_jobs" caps how many pages are fetched per run, and
+    "page_parser" names a PAGE_PARSERS reader for pages without a JobPosting.
     """
     queue = await RequestQueue.open(alias='sitemap')
     crawler = HttpCrawler(
@@ -235,7 +247,8 @@ async def run_sitemap(sites: list[dict]) -> None:
         site = SITES[context.request.user_data['site']]
         page = (await context.http_response.read()).decode('utf-8', 'replace')
         url = context.request.url
-        job = parse_jobposting_page(page, url, site)
+        reader = PAGE_PARSERS.get(site.get('page_parser', ''), parse_jobposting_page)
+        job = reader(page, url, site)
         if job is None:
             stat(site['name'])['skipped'] += 1
             context.log.warning(f"[{site['name']}] no open JobPosting on {url}")
