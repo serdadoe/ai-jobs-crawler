@@ -38,26 +38,14 @@
     {
       "name": "micro1",
       "group": 4,
-      "_note": "Disabled: micro1 answers 403 to GitHub's servers (8 Dec 2026), both this API and the jobs.micro1.ai pages, so it only works from a home connection (python -m crawler.main --site micro1). The API itself is public: it feeds www.micro1.ai/experts/opportunities (359 expert roles, at most 100 per page) with title, pay, skills and date, but no description or eligible countries. Referral link format from refer.micro1.ai (9 Dec 2026): the job page plus referralCode.",
-      "enabled": false,
-      "mode": "json",
-      "parser": "micro1",
+      "_note": "Reads jobs.micro1.ai/sitemap.xml, then each /post/ page (schema.org JobPosting: full description and location; page_extras adds status and pay). micro1 sometimes answers 403 to GitHub's servers; the crawler retries, and a run that gets nothing leaves the existing jobs alone (they close only after 2 days unseen). Referral link format from refer.micro1.ai (9 Dec 2026): the job page plus referralCode.",
+      "enabled": true,
+      "mode": "sitemap",
       "platform": "micro1",
-      "url": "https://prod-api.micro1.ai/api/v1/job/portal?limit=100&keyword=",
-      "method": "POST",
-      "headers": {
-        "Content-Type": "application/json"
-      },
-      "payload": {
-        "action": "get_all_jobs",
-        "filters": {
-          "type": [
-            "EXPERT"
-          ]
-        }
-      },
-      "pages": 6,
-      "page_param": "page",
+      "url": "https://jobs.micro1.ai/sitemap.xml",
+      "detail_url_contains": "/post/",
+      "max_jobs": 800,
+      "page_extras": "micro1",
       "referral_template": "{url}?referralCode=da252668-8d2a-450a-a341-c2079cc79837&utm_source=referral&utm_medium=share&utm_campaign=job_referral"
     },
     {
