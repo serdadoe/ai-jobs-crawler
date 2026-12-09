@@ -44,8 +44,10 @@ A new site without `"group"` goes to the group with the fewest sites: empty grou
 fill first (lowest number on a tie), then the groups fill up evenly. A switched-off
 site keeps its group (micro1 holds group 4).
 
-micro1 is off on GitHub: it answers 403 to data-centre networks (GitHub Actions and
-PikaPods, tested 9 Dec 2026). It works from a home connection:
+micro1 is on in group 4 on trial: it usually answers 403 to data-centre networks
+(GitHub Actions and PikaPods, tested 9 Dec 2026), but some GitHub runs get through. In
+sitemap mode a refused site gets 1 retry per page and is given up after 10 refused pages
+in a row; such a run is not marked as failed. It always works from a home connection:
 `python -m crawler.main --site micro1` (needs N8N_WEBHOOK_URL and N8N_WEBHOOK_SECRET
 in `.env`). To pin
 a site, set its `"group"` yourself. `python -m crawler.main --show-groups` prints the

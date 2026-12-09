@@ -209,53 +209,82 @@ LOC = re.compile(r'<loc>\s*(.*?)\s*</loc>', re.S | re.I)
 SITEMAP_PACE = ConcurrencySettings(min_concurrency=1, desired_concurrency=2, max_concurrency=3, max_tasks_per_minute=60)
 
 
+# A 403 means the site refuses this machine. Retrying from the same machine rarely helps,
+# so: 1 session retry instead of Crawlee's 10, and after BLOCKED_STREAK refused pages in a
+# row the site is given up for this run (whatever it already returned is kept).
+BLOCKED_STREAK = 10
+
+
+def is_blocked(error: Exception) -> bool:
+    text = f'{type(error).__name__} {error}'
+    return '403' in text or 'blocked' in text.lower()
+
+
 async def run_sitemap(sites: list[dict]) -> None:
     """Read sitemap.xml (or a sitemap index), then each job page's schema.org JobPosting.
 
     sites.json: "url" is the sitemap, "detail_url_contains" picks the job pages
     (e.g. "/post/"), "max_jobs" caps how many pages are fetched per run, and
     "page_parser" names a PAGE_PARSERS reader for pages without a JobPosting.
+    Each site gets its own crawl, so a site that refuses us cannot hold up the others.
     """
-    queue = await RequestQueue.open(alias='sitemap')
+    for site in sites:
+        await run_one_sitemap(site)
+
+
+async def run_one_sitemap(site: dict) -> None:
+    name = site['name']
+    queue = await RequestQueue.open(alias=f'sitemap-{name}')
     crawler = HttpCrawler(
-        request_manager=queue, concurrency_settings=SITEMAP_PACE, max_request_retries=2, respect_robots_txt_file=True,
+        request_manager=queue, concurrency_settings=SITEMAP_PACE, max_request_retries=2, max_session_rotations=1,
+        respect_robots_txt_file=True,
     )
-    crawler.failed_request_handler(count_failures)
+    streak = {'refused': 0}
+
+    @crawler.failed_request_handler
+    async def failed(context, error: Exception) -> None:
+        await count_failures(context, error)
+        if not is_blocked(error):
+            return
+        stat(name)['blocked'] = True
+        streak['refused'] += 1
+        if streak['refused'] == 1 and context.request.label != 'DETAIL':
+            context.log.warning(f'[{name}] refused the sitemap (403): nothing to crawl this run')
+        if streak['refused'] >= BLOCKED_STREAK:
+            context.log.warning(f'[{name}] {BLOCKED_STREAK} pages in a row refused (403): giving up for this run')
+            crawler.stop(f'{name} is refusing requests')
 
     @crawler.router.default_handler
     async def sitemap(context: HttpCrawlingContext) -> None:
-        site = SITES[context.request.user_data['site']]
         xml = (await context.http_response.read()).decode('utf-8', 'replace')
         urls = [html.unescape(u) for u in LOC.findall(xml)]
         if '<sitemapindex' in xml:
-            await context.add_requests([
-                Request.from_url(u, user_data={'site': site['name']}) for u in urls
-            ])
+            await context.add_requests([Request.from_url(u, user_data={'site': name}) for u in urls])
             return
         wanted = site.get('detail_url_contains', '')
         pages = [u for u in urls if wanted in u]
         limit = int(site.get('max_jobs', 1000))
-        pages = pages[:max(0, limit - stat(site['name']).setdefault('pages', 0))]
-        stat(site['name'])['pages'] += len(pages)
-        await context.add_requests([
-            Request.from_url(u, label='DETAIL', user_data={'site': site['name']}) for u in pages
-        ])
-        context.log.info(f"[{site['name']}] {len(pages)} job pages queued from {context.request.url}")
+        pages = pages[:max(0, limit - stat(name).setdefault('pages', 0))]
+        stat(name)['pages'] += len(pages)
+        await context.add_requests([Request.from_url(u, label='DETAIL', user_data={'site': name}) for u in pages])
+        context.log.info(f'[{name}] {len(pages)} job pages queued from {context.request.url}')
 
     @crawler.router.handler('DETAIL')
     async def detail(context: HttpCrawlingContext) -> None:
-        site = SITES[context.request.user_data['site']]
+        streak['refused'] = 0
         page = (await context.http_response.read()).decode('utf-8', 'replace')
         url = context.request.url
         reader = PAGE_PARSERS.get(site.get('page_parser', ''), parse_jobposting_page)
         job = reader(page, url, site)
         if job is None:
-            stat(site['name'])['skipped'] += 1
-            context.log.warning(f"[{site['name']}] no open JobPosting on {url}")
+            stat(name)['skipped'] += 1
+            context.log.warning(f'[{name}] no open JobPosting on {url}')
             return
         add_job(site, job)
 
-    await crawler.run([start_request(s) for s in sites])
+    stat(name)
+    await crawler.run([start_request(site)])
+    await queue.drop()
 
 
 # ---------- mode: html ----------
@@ -388,8 +417,10 @@ async def main() -> int:
     if not send_to_n8n(JOBS, run):
         return 1
     # Fail the GitHub run (so GitHub emails you) when nothing came back and something errored.
-    # A group with no sites yet is a normal, empty run.
-    return 1 if not JOBS and any(s['errors'] for s in STATS.values()) else 0
+    # A group with no sites yet is a normal, empty run, and so is a site that refused us
+    # (403, e.g. micro1 blocking cloud servers): that shows in the log, not as a failure.
+    broken = [n for n, st in STATS.items() if st['errors'] and not st.get('blocked')]
+    return 1 if not JOBS and broken else 0
 
 
 if __name__ == '__main__':
