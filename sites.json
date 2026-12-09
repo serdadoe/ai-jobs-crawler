@@ -51,8 +51,8 @@
     {
       "name": "afterquery",
       "group": 5,
-      "_note": "Public JSON behind experts.afterquery.com/apply (9 Dec 2026: 273 jobs + 9 expert pools, pay as $N/hr). AfterQuery gives one invite link per expert, not per job: it saves the code in the visitor's browser for 30 days and opens the job list, so every AfterQuery job uses the same link.",
-      "enabled": true,
+      "_note": "Off: the API is public but AfterQuery's host (Vercel) answers scripts with 429 and a bot challenge (GitHub Actions and PikaPods both tested 9 Dec 2026); a real browser gets 200. Public JSON behind experts.afterquery.com/apply (273 jobs + 9 expert pools, pay as $N/hr). AfterQuery gives one invite link per expert, not per job: it saves the code in the visitor's browser for 30 days and opens the job list, so every AfterQuery job uses the same link.",
+      "enabled": false,
       "mode": "json",
       "parser": "afterquery",
       "platform": "afterquery",
