@@ -38,8 +38,8 @@
     {
       "name": "micro1",
       "group": 4,
-      "_note": "Reads jobs.micro1.ai/sitemap.xml, then each /post/ page (schema.org JobPosting: full description and location; page_extras adds status and pay). micro1 sometimes answers 403 to GitHub's servers; the crawler retries, and a run that gets nothing leaves the existing jobs alone (they close only after 2 days unseen). Referral link format from refer.micro1.ai (9 Dec 2026): the job page plus referralCode.",
-      "enabled": true,
+      "_note": "Off on GitHub: micro1 answers 403 to data-centre networks (GitHub Actions and PikaPods both tested 9 Dec 2026: sitemap, job pages and API). Works from a home connection: python -m crawler.main --site micro1. Reads jobs.micro1.ai/sitemap.xml, then each /post/ page (schema.org JobPosting: full description and location; page_extras adds status and pay). Referral link format from refer.micro1.ai (9 Dec 2026): the job page plus referralCode.",
+      "enabled": false,
       "mode": "sitemap",
       "platform": "micro1",
       "url": "https://jobs.micro1.ai/sitemap.xml",

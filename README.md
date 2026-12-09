@@ -40,8 +40,14 @@ an hour at minute 17 (UTC), so each site is crawled 3 times a day:
 | 7 | 06:17, 14:17, 22:17 |
 | 8 | 07:17, 15:17, 23:17 |
 
-A new site without `"group"` goes to the group with the fewest enabled sites: empty
-groups fill first (lowest number on a tie), then the groups fill up evenly. To pin
+A new site without `"group"` goes to the group with the fewest sites: empty groups
+fill first (lowest number on a tie), then the groups fill up evenly. A switched-off
+site keeps its group (micro1 holds group 4).
+
+micro1 is off on GitHub: it answers 403 to data-centre networks (GitHub Actions and
+PikaPods, tested 9 Dec 2026). It works from a home connection:
+`python -m crawler.main --site micro1` (needs N8N_WEBHOOK_URL and N8N_WEBHOOK_SECRET
+in `.env`). To pin
 a site, set its `"group"` yourself. `python -m crawler.main --show-groups` prints the
 current plan. Hours with no sites end the run in a few seconds.
 
