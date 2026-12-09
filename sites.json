@@ -2,6 +2,7 @@
   "sites": [
     {
       "name": "mercor",
+      "group": 1,
       "_note": "Public endpoint used by work.mercor.com/explore; returns every active listing in one response (checked 7 Dec 2026: 376 listings).",
       "enabled": true,
       "mode": "json",
@@ -12,6 +13,7 @@
     },
     {
       "name": "meridial-marketplace",
+      "group": 2,
       "_note": "Meridial's own marketplace (Invisible). Public list, 20 per page (checked 7 Dec 2026: 32 opportunities on 2 pages); empty extra pages are harmless. No description without login. Mostly different jobs from the Greenhouse board below.",
       "enabled": true,
       "mode": "json",
@@ -24,6 +26,7 @@
     },
     {
       "name": "greenhouse-meridial",
+      "group": 3,
       "_note": "Greenhouse board 'agency' belongs to Meridial; every posting is a freelance AI-trainer project (checked 7 Dec 2026: 827 postings), so no title filter. Applications go through Greenhouse, so there is no referral link for these.",
       "enabled": true,
       "mode": "json",
@@ -34,6 +37,7 @@
     },
     {
       "name": "micro1",
+      "group": 4,
       "_note": "Disabled: micro1 answers 403 to GitHub's servers (8 Dec 2026), both this API and the jobs.micro1.ai pages, so it only works from a home connection (python -m crawler.main --site micro1). The API itself is public: it feeds www.micro1.ai/experts/opportunities (359 expert roles, at most 100 per page) with title, pay, skills and date, but no description or eligible countries. Referral link format from refer.micro1.ai (9 Dec 2026): the job page plus referralCode.",
       "enabled": false,
       "mode": "json",

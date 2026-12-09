@@ -21,13 +21,39 @@ python -m crawler.main --dry-run             # writes output/jobs.json, sends no
 | `crawler/main.py` | Runs the crawl (modes: `json`, `sitemap`, `html`, `browser`). `sitemap` reads a sitemap.xml and the schema.org JobPosting on each listed page (built for micro1, but its job pages block cloud servers, so micro1 now uses its public JSON API). |
 | `crawler/parsers.py` | Greenhouse, Lever, Ashby and generic JSON parsers. |
 | `crawler/sender.py` | Posts results to n8n in batches of 100. |
-| `.github/workflows/crawl.yml` | Every 6 hours (and on "Run workflow"): crawl and send to n8n. |
+| `.github/workflows/crawl.yml` | Every hour, one group of sites (and on "Run workflow"): crawl and send to n8n. |
+
+
+## Schedule and groups
+
+Every site in `sites.json` has a `"group"` from 1 to 8. The workflow crawls one group
+an hour at minute 17 (UTC), so each site is crawled 3 times a day:
+
+| Group | Crawled at (UTC) |
+|---|---|
+| 1 | 00:17, 08:17, 16:17 |
+| 2 | 01:17, 09:17, 17:17 |
+| 3 | 02:17, 10:17, 18:17 |
+| 4 | 03:17, 11:17, 19:17 |
+| 5 | 04:17, 12:17, 20:17 |
+| 6 | 05:17, 13:17, 21:17 |
+| 7 | 06:17, 14:17, 22:17 |
+| 8 | 07:17, 15:17, 23:17 |
+
+A new site without `"group"` goes to the group with the fewest enabled sites: empty
+groups fill first (lowest number on a tie), then the groups fill up evenly. To pin
+a site, set its `"group"` yourself. `python -m crawler.main --show-groups` prints the
+current plan. Hours with no sites end the run in a few seconds.
+
+Run workflow (Actions tab) takes a site name, a group number, or neither (every
+enabled site). n8n summarises new jobs every hour at :32, and the website repo
+publishes every 3 hours at :47. Jobs not seen for 2 days are closed.
 
 ## Website
 
 The website now lives in its own repo, [serdadoe/codavibe-jobs](https://github.com/serdadoe/codavibe-jobs),
 published at https://serdadoe.github.io/codavibe-jobs/. It reads the open jobs from Supabase
-30 minutes after each scheduled crawl, so this repo only crawls and sends to n8n.
+every 3 hours, so this repo only crawls and sends to n8n.
 
 The `site/` folder and `crawler/build_site.py` here are the old copy and are no longer published.
 
