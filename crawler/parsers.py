@@ -237,6 +237,47 @@ def parse_micro1(data: dict, site: dict) -> list[dict]:
     return jobs
 
 
+def parse_afterquery(data: dict, site: dict) -> list[dict]:
+    """experts.afterquery.com/api/jobs/listings: public JSON behind experts.afterquery.com/apply.
+
+    "jobs" are the open roles and "pools" the standing expert pools; both are listed.
+    Each has the pay as "$N/hr", a short description and a "detailPage" with
+    responsibilities and required/preferred qualifications, which are added to the
+    description. The job page is /apply/<link>. AfterQuery has one invite link per
+    expert (not per job), set as referral_template in sites.json.
+    """
+    jobs = []
+    for j in (data.get('jobs') or []) + (data.get('pools') or []):
+        if not isinstance(j, dict) or j.get('archived') or not j.get('link'):
+            continue
+        salary = str(j.get('salary') or '')
+        amounts = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', salary.replace(',', ''))]
+        hourly = '/hr' in salary or 'hour' in salary.lower()
+        detail = j.get('detailPage') or {}
+        parts = [str(j.get('description') or '').strip()]
+        for key, heading in (('responsibilities', 'Responsibilities'),
+                             ('required_qualifications', 'Required qualifications'),
+                             ('preferred_qualifications', 'Preferred qualifications')):
+            items = detail.get(key) or (j.get(key) if key == 'required_qualifications' else None) or []
+            items = [str(x).strip() for x in items if str(x).strip()]
+            if items:
+                parts.append(heading + ':\n' + '\n'.join('- ' + x for x in items))
+        jobs.append(make_job(
+            site['platform'], j.get('id') or j.get('docId'), j.get('title', ''),
+            f"https://experts.afterquery.com/apply/{j['link']}",
+            location='Remote',
+            employment_type='Contract',
+            pay_text=salary,
+            pay_min=min(amounts) if amounts else None,
+            pay_max=max(amounts) if amounts else None,
+            pay_currency='USD' if amounts and '$' in salary else '',
+            pay_unit='hour' if amounts and hourly else '',
+            description='\n\n'.join(p for p in parts if p),
+            posted_at=j.get('postedDate'),
+        ))
+    return jobs
+
+
 def parse_generic(data: Any, site: dict) -> list[dict]:
     """For a platform's own JSON endpoint (found in DevTools).
 
@@ -474,5 +515,6 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'mercor': parse_mercor,
     'meridial_marketplace': parse_meridial_marketplace,
     'micro1': parse_micro1,
+    'afterquery': parse_afterquery,
     'generic': parse_generic,
 }
