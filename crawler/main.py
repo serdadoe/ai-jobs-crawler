@@ -9,9 +9,17 @@ Four modes, one per kind of site:
   html     job pages are plain server-rendered HTML       -> BeautifulSoupCrawler
   browser  job pages only appear after JavaScript runs    -> PlaywrightCrawler
 
+Groups: each site has a "group" from 1 to 8 in sites.json. The scheduled workflow
+crawls one group an hour (group 1 at 00:17, 08:17 and 16:17 UTC, group 2 an hour
+later, and so on), so every site is crawled 3 times a day. A site without a group
+is placed in the group with the fewest sites (an empty group first, the lowest
+number on a tie), in the order the sites appear in sites.json.
+
 Usage:
   python -m crawler.main                     # all enabled sites
+  python -m crawler.main --group 3           # only the enabled sites in group 3
   python -m crawler.main --site mercor
+  python -m crawler.main --show-groups       # print which sites are in which group
   python -m crawler.main --dry-run           # never post to n8n
   python -m crawler.main --needs-browser     # prints true/false (used by the workflow)
 """
@@ -65,12 +73,42 @@ def load_dotenv(path: Path) -> None:
             os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
-def load_sites(config_path: Path, only: str | None) -> dict[str, dict]:
+GROUPS = 8
+
+
+def assign_groups(sites: list[dict]) -> None:
+    """Give every enabled site without a valid "group" one: the group with the fewest
+    enabled sites, so empty groups fill first (lowest number on a tie)."""
+    counts = {g: 0 for g in range(1, GROUPS + 1)}
+    for s in sites:
+        if s.get('enabled', True) and s.get('group') in counts:
+            counts[s['group']] += 1
+    for s in sites:
+        if s.get('group') not in counts:
+            g = min(counts, key=lambda k: (counts[k], k))
+            s['group'] = g
+            if s.get('enabled', True):
+                counts[g] += 1
+
+
+def load_sites(config_path: Path, only: str | None, group: int | None = None) -> dict[str, dict]:
     sites = json.loads(config_path.read_text(encoding='utf-8'))['sites']
-    chosen = {s['name']: s for s in sites if (s['name'] == only if only else s.get('enabled', True))}
-    if only and not chosen:
-        sys.exit(f'No site named "{only}" in {config_path.name}')
-    return chosen
+    assign_groups(sites)
+    if only:
+        chosen = {s['name']: s for s in sites if s['name'] == only}
+        if not chosen:
+            sys.exit(f'No site named "{only}" in {config_path.name}')
+        return chosen
+    return {s['name']: s for s in sites if s.get('enabled', True) and (group is None or s['group'] == group)}
+
+
+def show_groups(config_path: Path) -> None:
+    sites = json.loads(config_path.read_text(encoding='utf-8'))['sites']
+    assign_groups(sites)
+    for g in range(1, GROUPS + 1):
+        hours = ', '.join(f'{h:02d}:17' for h in range(g - 1, 24, GROUPS))
+        names = [s['name'] for s in sites if s['group'] == g and s.get('enabled', True)]
+        print(f'Group {g} ({hours} UTC): ' + (', '.join(names) or '-'))
 
 
 def stat(site_name: str) -> dict:
@@ -290,12 +328,22 @@ async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--config', default=str(ROOT / 'sites.json'))
     parser.add_argument('--site', help='crawl only this site (by name), even if disabled')
+    parser.add_argument('--group', type=int, choices=range(1, GROUPS + 1), metavar='1-8',
+                        help='crawl only the enabled sites in this group')
+    parser.add_argument('--show-groups', action='store_true', help='print the groups and exit')
+    parser.add_argument('--count', action='store_true', help='print how many sites would be crawled and exit')
     parser.add_argument('--dry-run', action='store_true', help='save output/jobs.json but do not post to n8n')
     parser.add_argument('--needs-browser', action='store_true', help='print true/false and exit')
     args = parser.parse_args()
 
     load_dotenv(ROOT / '.env')
-    SITES.update(load_sites(Path(args.config), args.site or None))
+    if args.show_groups:
+        show_groups(Path(args.config))
+        return 0
+    SITES.update(load_sites(Path(args.config), args.site or None, args.group))
+    if args.count:
+        print(len(SITES))
+        return 0
     if args.needs_browser:
         print('true' if any(s['mode'] == 'browser' for s in SITES.values()) else 'false')
         return 0
@@ -309,6 +357,7 @@ async def main() -> int:
             await runner(group)
 
     run = {
+        'group': args.group,
         'run_id': os.environ.get('GITHUB_RUN_ID') or started.strftime('local-%Y%m%d-%H%M%S'),
         'started_at': started.isoformat(),
         'finished_at': datetime.now(timezone.utc).isoformat(),
@@ -325,6 +374,7 @@ async def main() -> int:
     if not send_to_n8n(JOBS, run):
         return 1
     # Fail the GitHub run (so GitHub emails you) when nothing came back and something errored.
+    # A group with no sites yet is a normal, empty run.
     return 1 if not JOBS and any(s['errors'] for s in STATS.values()) else 0
 
 
