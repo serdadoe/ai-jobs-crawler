@@ -1,18 +1,30 @@
 name: crawl-jobs
 
 on:
-  # Every 6 hours, at minute 17 (UTC). Off the hour because GitHub delays
-  # scheduled runs that start exactly on the hour.
+  # One group of sites an hour, at minute 17 (UTC), so each site is crawled
+  # 3 times a day. Each group has its own line, so a run GitHub starts late
+  # still crawls the right group. Groups are set in sites.json ("group": 1-8).
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 0,8,16 * * *"   # group 1
+    - cron: "17 1,9,17 * * *"   # group 2
+    - cron: "17 2,10,18 * * *"  # group 3
+    - cron: "17 3,11,19 * * *"  # group 4
+    - cron: "17 4,12,20 * * *"  # group 5
+    - cron: "17 5,13,21 * * *"  # group 6
+    - cron: "17 6,14,22 * * *"  # group 7
+    - cron: "17 7,15,23 * * *"  # group 8
   # Lets you press "Run workflow" in the Actions tab, or trigger it from n8n.
   workflow_dispatch:
     inputs:
       site:
-        description: "Crawl only this site (blank = all enabled sites)."
+        description: "Crawl only this site (by name). Leave blank to use the group below."
         required: false
         default: ""
-  # Crawl straight away when the crawler or site list changes.
+      group:
+        description: "Crawl only this group (1-8). Leave both blank to crawl every enabled site."
+        required: false
+        default: ""
+  # Crawl every enabled site straight away when the crawler or site list changes.
   push:
     branches: [main]
     paths:
@@ -26,7 +38,7 @@ concurrency:
   cancel-in-progress: false
 
 # The website lives in serdadoe/codavibe-jobs, which reads the jobs back from
-# Supabase 30 minutes after each scheduled crawl.
+# Supabase every 3 hours.
 permissions:
   contents: read
 
@@ -35,6 +47,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Work out what to crawl
+        id: pick
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          SITE: ${{ inputs.site }}
+          GROUP: ${{ inputs.group }}
+        run: |
+          case "$SCHEDULE" in
+            "17 0,8,16 * * *")  GROUP=1 ;;
+            "17 1,9,17 * * *")  GROUP=2 ;;
+            "17 2,10,18 * * *") GROUP=3 ;;
+            "17 3,11,19 * * *") GROUP=4 ;;
+            "17 4,12,20 * * *") GROUP=5 ;;
+            "17 5,13,21 * * *") GROUP=6 ;;
+            "17 6,14,22 * * *") GROUP=7 ;;
+            "17 7,15,23 * * *") GROUP=8 ;;
+          esac
+          if [ -n "$SITE" ]; then ARGS="--site $SITE"
+          elif [ -n "$GROUP" ]; then ARGS="--group $GROUP"
+          else ARGS=""; fi
+          echo "args=$ARGS" >> "$GITHUB_OUTPUT"
+          echo "Crawling: ${ARGS:-every enabled site}"
+
       - uses: actions/checkout@v6
 
       - uses: actions/setup-python@v6
@@ -45,25 +80,39 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Check whether any enabled site needs a browser
-        id: browser
-        run: echo "needed=$(python -m crawler.main --needs-browser ${SITE:+--site "$SITE"})" >> "$GITHUB_OUTPUT"
+      - name: Skip groups with no sites yet
+        id: sites
+        run: |
+          python -m crawler.main --show-groups
+          if [ -n "$ARGS" ] && [ "$(python -m crawler.main $ARGS --count)" = "0" ]; then
+            echo "any=false" >> "$GITHUB_OUTPUT"; echo "No enabled sites here: nothing to crawl."
+          else
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          fi
         env:
-          SITE: ${{ inputs.site }}
+          ARGS: ${{ steps.pick.outputs.args }}
 
-      - name: Install Chromium (only when a browser-mode site is enabled)
+      - name: Check whether any chosen site needs a browser
+        id: browser
+        if: steps.sites.outputs.any == 'true'
+        run: echo "needed=$(python -m crawler.main $ARGS --needs-browser)" >> "$GITHUB_OUTPUT"
+        env:
+          ARGS: ${{ steps.pick.outputs.args }}
+
+      - name: Install Chromium (only when a browser-mode site is chosen)
         if: steps.browser.outputs.needed == 'true'
         run: python -m playwright install --with-deps chromium
 
       - name: Crawl and send to n8n
-        run: python -m crawler.main ${SITE:+--site "$SITE"}
+        if: steps.sites.outputs.any == 'true'
+        run: python -m crawler.main $ARGS
         env:
-          SITE: ${{ inputs.site }}
+          ARGS: ${{ steps.pick.outputs.args }}
           N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
           N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
 
       - name: Keep the results for 7 days (for debugging)
-        if: always()
+        if: always() && steps.sites.outputs.any == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: jobs-${{ github.run_id }}
