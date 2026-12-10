@@ -47,7 +47,7 @@ from crawlee.crawlers import (
 )
 from crawlee.storages import RequestQueue
 
-from crawler.parsers import JSON_PARSERS, PAGE_PARSERS, clean_text, make_job, parse_jobposting_page
+from crawler.parsers import DETAIL_PARSERS, JSON_PARSERS, PAGE_PARSERS, clean_text, make_job, parse_jobposting_page
 from crawler.sender import send_to_n8n
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -179,6 +179,9 @@ async def count_failures(context, error: Exception) -> None:
     name = context.request.user_data.get('site')
     if name in SITES:
         stat(name)['errors'] += 1
+        job = context.request.user_data.get('job')
+        if job:  # detail page failed: keep the job with what the list gave
+            add_job(SITES[name], dict(job))
     context.log.error(f'[{name}] gave up on {context.request.url}: {error}')
 
 
@@ -195,9 +198,25 @@ async def run_json(sites: list[dict]) -> None:
     async def handle(context: HttpCrawlingContext) -> None:
         site = SITES[context.request.user_data['site']]
         data = json.loads(await context.http_response.read())
-        for job in JSON_PARSERS[site['parser']](data, site):
+        jobs = JSON_PARSERS[site['parser']](data, site)
+        if site.get('detail_url') and site['parser'] in DETAIL_PARSERS:
+            # The list lacks description/countries: fetch each job's own record first.
+            await context.add_requests([
+                Request.from_url(site['detail_url'].format(source_id=job['source_id']), label='JSON_DETAIL',
+                                 user_data={'site': site['name'], 'job': job})
+                for job in jobs if job['title'] and job['job_key'] not in SEEN_KEYS])
+            context.log.info(f"[{site['name']}] {len(jobs)} jobs listed, fetching their details")
+            return
+        for job in jobs:
             add_job(site, job)
         context.log.info(f"[{site['name']}] {stat(site['name'])['jobs']} jobs kept")
+
+    @crawler.router.handler('JSON_DETAIL')
+    async def handle_detail(context: HttpCrawlingContext) -> None:
+        site = SITES[context.request.user_data['site']]
+        job = dict(context.request.user_data['job'])
+        data = json.loads(await context.http_response.read())
+        add_job(site, DETAIL_PARSERS[site['parser']](job, data, site))
 
     await crawler.run([request for s in sites for request in start_requests(s)])
 

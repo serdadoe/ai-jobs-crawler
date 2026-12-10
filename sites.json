@@ -14,20 +14,21 @@
     {
       "name": "meridial-marketplace",
       "group": 2,
-      "_note": "Switched off 10 Dec 2026: Meridial now comes only from the Greenhouse board (greenhouse-meridial), which has full descriptions, pay and locations; this list gives titles only. Meridial's own marketplace (Invisible). Public list, 20 per page (checked 7 Dec 2026: 32 opportunities on 2 pages); empty extra pages are harmless. No description without login. Mostly different jobs from the Greenhouse board below.",
-      "enabled": false,
+      "_note": "Meridial's own marketplace (Invisible), the jobs that take the referral link. The list gives title, pay and date; each job's public record (detail_url) adds the description, pay and the countries that can apply (a list of 100+ countries is the platform default, shown as Remote). Crawled in group 2 together with greenhouse-meridial; the site drops a Greenhouse posting whose title matches a marketplace job.",
+      "enabled": true,
       "mode": "json",
       "parser": "meridial_marketplace",
       "platform": "meridial",
       "url": "https://api.marketplace.inv.tech/marketplace/opportunities/public",
       "pages": 5,
       "page_param": "page",
-      "referral_template": "{url}?ref=GTwnQTz2&utm_medium=referral"
+      "referral_template": "{url}?ref=GTwnQTz2&utm_medium=referral",
+      "detail_url": "https://api.marketplace.inv.tech/marketplace/opportunities/{source_id}/public"
     },
     {
       "name": "greenhouse-meridial",
-      "group": 3,
-      "_note": "Greenhouse board 'agency' belongs to Meridial; every posting is a freelance AI-trainer project (checked 7 Dec 2026: 827 postings), so no title filter. Applications go through Greenhouse, so there is no referral link for these.",
+      "group": 2,
+      "_note": "Greenhouse board 'agency' belongs to Meridial; every posting is a freelance AI-trainer project (checked 7 Dec 2026: 827 postings), so no title filter. Applications go through Greenhouse, so there is no referral link for these. Crawled in group 2 after the marketplace list.",
       "enabled": true,
       "mode": "json",
       "parser": "greenhouse",

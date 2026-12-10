@@ -45,7 +45,12 @@ sends a Telegram message.
 
 A new site without `"group"` goes to the group with the fewest sites: empty groups
 fill first (lowest number on a tie), then the groups fill up evenly. A switched-off
-site keeps its group (micro1 holds group 4).
+site keeps its group (afterquery holds group 5).
+
+Meridial has two sources, both in group 2: its marketplace (the jobs that take the
+referral link; each job's own public record adds the description, pay and eligible
+countries) and its Greenhouse board. The site build drops a Greenhouse posting whose
+title matches a marketplace job, so the referral version is shown.
 
 micro1 is on in group 4 on trial: it usually answers 403 to data-centre networks
 (GitHub Actions and PikaPods, tested 9 Dec 2026), but some GitHub runs get through. In
