@@ -14,8 +14,8 @@
     {
       "name": "meridial-marketplace",
       "group": 2,
-      "_note": "Meridial's own marketplace (Invisible). Public list, 20 per page (checked 7 Dec 2026: 32 opportunities on 2 pages); empty extra pages are harmless. No description without login. Mostly different jobs from the Greenhouse board below.",
-      "enabled": true,
+      "_note": "Switched off 10 Dec 2026: Meridial now comes only from the Greenhouse board (greenhouse-meridial), which has full descriptions, pay and locations; this list gives titles only. Meridial's own marketplace (Invisible). Public list, 20 per page (checked 7 Dec 2026: 32 opportunities on 2 pages); empty extra pages are harmless. No description without login. Mostly different jobs from the Greenhouse board below.",
+      "enabled": false,
       "mode": "json",
       "parser": "meridial_marketplace",
       "platform": "meridial",
