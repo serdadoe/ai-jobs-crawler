@@ -9,8 +9,8 @@ Four modes, one per kind of site:
   html     job pages are plain server-rendered HTML       -> BeautifulSoupCrawler
   browser  job pages only appear after JavaScript runs    -> PlaywrightCrawler
 
-Groups: each site has a "group" from 1 to 8 in sites.json. The scheduled workflow
-crawls one group an hour (group 1 at 00:17, 08:17 and 16:17 UTC, group 2 an hour
+Groups: each site has a "group" from 1 to 8 in sites.json. n8n starts the workflow
+for one group an hour (group 1 at 00:17, 08:17 and 16:17 UTC, group 2 an hour
 later, and so on), so every site is crawled 3 times a day ("daily": true sites only in
 the group's first slot). A site without a group
 is placed in the group with the fewest sites (an empty group first, the lowest
@@ -107,7 +107,7 @@ def load_sites(config_path: Path, only: str | None, group: int | None = None) ->
         if not s.get('enabled', True) or (group is not None and s.get('group') != group):
             continue
         # "daily": true -> in scheduled (group) runs, only the group's first slot of the day
-        # (group 6 at 05:17 UTC), with an hour's slack for runs GitHub starts late.
+        # (group 6 at 05:17 UTC), with an hour's slack for runs that start late.
         if group is not None and s.get('daily') and hour not in (group - 1, group):
             continue
         chosen[s['name']] = s

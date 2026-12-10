@@ -1,7 +1,7 @@
 # AI training jobs crawler
 
-Crawls AI-training job sources with [Crawlee for Python](https://crawlee.dev/python/), runs on a
-GitHub Actions schedule, and posts the results to an n8n Webhook.
+Crawls AI-training job sources with [Crawlee for Python](https://crawlee.dev/python/), runs on GitHub Actions
+(started every hour by an n8n scheduler), and posts the results to an n8n Webhook.
 
 ## Quick start (local)
 
@@ -26,8 +26,11 @@ python -m crawler.main --dry-run             # writes output/jobs.json, sends no
 
 ## Schedule and groups
 
-Every site in `sites.json` has a `"group"` from 1 to 8. The workflow crawls one group
-an hour at minute 17 (UTC), so each site is crawled 3 times a day:
+Every site in `sites.json` has a `"group"` from 1 to 8. The n8n workflow "Codavibe Jobs:
+crawler scheduler" starts `crawl.yml` every hour at minute 17 (UTC) with the group that
+is due (`UTC hour % 8 + 1`), so each site is crawled 3 times a day. GitHub's own schedule
+is not used because it started runs hours late or skipped them. If a start fails, n8n
+sends a Telegram message.
 
 | Group | Crawled at (UTC) |
 |---|---|

@@ -1,18 +1,9 @@
 name: crawl-jobs
 
 on:
-  # One group of sites an hour, at minute 17 (UTC), so each site is crawled
-  # 3 times a day. Each group has its own line, so a run GitHub starts late
-  # still crawls the right group. Groups are set in sites.json ("group": 1-8).
-  schedule:
-    - cron: "17 0,8,16 * * *"   # group 1
-    - cron: "17 1,9,17 * * *"   # group 2
-    - cron: "17 2,10,18 * * *"  # group 3
-    - cron: "17 3,11,19 * * *"  # group 4
-    - cron: "17 4,12,20 * * *"  # group 5
-    - cron: "17 5,13,21 * * *"  # group 6
-    - cron: "17 6,14,22 * * *"  # group 7
-    - cron: "17 7,15,23 * * *"  # group 8
+  # No GitHub schedule: GitHub often started scheduled runs hours late or not at
+  # all. n8n ("Codavibe Jobs: crawler scheduler") starts this workflow every hour
+  # at minute 17 (UTC) with the group that is due. Groups are set in sites.json.
   # Lets you press "Run workflow" in the Actions tab, or trigger it from n8n.
   workflow_dispatch:
     inputs:
@@ -50,20 +41,9 @@ jobs:
       - name: Work out what to crawl
         id: pick
         env:
-          SCHEDULE: ${{ github.event.schedule }}
           SITE: ${{ inputs.site }}
           GROUP: ${{ inputs.group }}
         run: |
-          case "$SCHEDULE" in
-            "17 0,8,16 * * *")  GROUP=1 ;;
-            "17 1,9,17 * * *")  GROUP=2 ;;
-            "17 2,10,18 * * *") GROUP=3 ;;
-            "17 3,11,19 * * *") GROUP=4 ;;
-            "17 4,12,20 * * *") GROUP=5 ;;
-            "17 5,13,21 * * *") GROUP=6 ;;
-            "17 6,14,22 * * *") GROUP=7 ;;
-            "17 7,15,23 * * *") GROUP=8 ;;
-          esac
           if [ -n "$SITE" ]; then ARGS="--site $SITE"
           elif [ -n "$GROUP" ]; then ARGS="--group $GROUP"
           else ARGS=""; fi
