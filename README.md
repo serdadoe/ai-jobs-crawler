@@ -99,5 +99,5 @@ every /post/ page in the sitemap; AfterQuery: /api/jobs/listings) and uploads th
 n8n workflow "Codavibe Jobs: browser refresh". n8n keeps the upload in Supabase
 (`browser_drops`, 14 days) and starts this workflow with `site` and `upload`; the crawler
 reads the upload back (`--upload ID`, same key as the intake) and parses it with the usual
-parsers, so the jobs, intake, closing and alerts are the same as for a crawl.
+parsers, so the jobs, intake, closing and alerts are the same as for a crawl. The bookmark's source is `tools/browser-refresh.js` (webhook and key left out).
 
