@@ -60,6 +60,7 @@ jobs:
           else ARGS=""; fi
           if [ "$DRY_RUN" = "yes" ]; then ARGS="$ARGS --dry-run"; fi
           echo "args=$ARGS" >> "$GITHUB_OUTPUT"
+          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
           echo "Crawling: ${ARGS:-every enabled site}"
 
       - uses: actions/checkout@v6
@@ -111,3 +112,13 @@ jobs:
           path: output/jobs.json
           retention-days: 7
           if-no-files-found: ignore
+
+      # One Telegram message per run (via n8n), whatever happened, so every hourly run is visible.
+      - name: Send the run update to n8n
+        if: always()
+        run: python3 -m crawler.notify --status "${{ job.status }}" --args "$ARGS" --started "$STARTED"
+        env:
+          ARGS: ${{ steps.pick.outputs.args }}
+          STARTED: ${{ steps.pick.outputs.started }}
+          N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
+          N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}

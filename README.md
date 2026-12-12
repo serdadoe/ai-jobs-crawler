@@ -112,3 +112,11 @@ overwrite them.
 Handshake AI (group 7) is read from joinhandshake.com/ai/opportunities and each role page
 (`parse_handshake_page`); every job uses the same referral link.
 
+## Run updates on Telegram
+
+The last step of `crawl.yml` always runs (`crawler/notify.py`): it posts how the run went
+(jobs per site, blocked sites, failures, or nothing to crawl) to the n8n webhook
+`crawler-run-status` (same key as the intake), and the n8n workflow "Codavibe Jobs: crawler
+run updates" sends one Telegram message per run. The problem alerts (blocked, big drop,
+platform gone quiet) still come from "Codavibe Jobs: crawler alerts".
+
