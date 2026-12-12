@@ -112,6 +112,18 @@
       ]
     },
     {
+      "name": "alignerr",
+      "group": 8,
+      "_note": "Alignerr (Labelbox): www.alignerr.com/jobs. The public list (/api/jobs, about 5,600 rows on 12 Dec 2026) repeats each role once per city for job-board adverts; crawler/alignerr.py groups them into about 527 roles and reads each role's master page for the full description and pay. No referral for now.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "alignerr",
+      "platform": "alignerr",
+      "url": "https://www.alignerr.com/jobs",
+      "concurrency": 4,
+      "referral_template": null
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,

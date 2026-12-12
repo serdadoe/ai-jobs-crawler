@@ -360,6 +360,27 @@ async def run_html(sites: list[dict]) -> None:
     await crawler.run([start_request(s) for s in sites])
 
 
+# ---------- mode: custom ----------
+# A site with its own reader module, for sites whose list needs grouping across pages
+# before the job pages are read (Alignerr: one role posted once per city).
+
+async def run_custom(sites: list[dict]) -> None:
+    from crawler import alignerr
+
+    runners = {'alignerr': alignerr.crawl}
+    for site in sites:
+        st = stat(site['name'])
+        try:
+            jobs = await runners[site['runner']](site, st)
+        except Exception as error:  # one site failing must not stop the others
+            st['errors'] += 1
+            print(f"[{site['name']}] failed: {error}")
+            continue
+        for job in jobs:
+            add_job(site, job)
+        print(f"[{site['name']}] {st.get('listed', 0)} listings, {st.get('roles', 0)} roles, {st['jobs']} jobs kept")
+
+
 # ---------- mode: browser ----------
 
 async def run_browser(sites: list[dict]) -> None:
@@ -469,7 +490,8 @@ async def main() -> int:
         if not read_upload(args.upload):
             return 1
     else:
-        for mode, runner in (('json', run_json), ('sitemap', run_sitemap), ('html', run_html), ('browser', run_browser)):
+        for mode, runner in (('json', run_json), ('sitemap', run_sitemap), ('html', run_html), ('custom', run_custom),
+                             ('browser', run_browser)):
             group = [s for s in SITES.values() if s['mode'] == mode]
             for s in group:
                 stat(s['name'])
