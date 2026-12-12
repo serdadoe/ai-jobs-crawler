@@ -328,6 +328,12 @@ async def run_html(sites: list[dict]) -> None:
     @crawler.router.handler('DETAIL')
     async def detail(context: BeautifulSoupCrawlingContext) -> None:
         site = SITES[context.request.user_data['site']]
+        if site.get('page_parser'):  # a PAGE_PARSERS reader instead of CSS selectors
+            url = context.request.loaded_url or context.request.url
+            job = PAGE_PARSERS[site['page_parser']](str(context.soup), url, site)
+            if job:
+                add_job(site, job)
+            return
         found = {}
         for field, selector in site.get('selectors', {}).items():
             node = context.soup.select_one(selector)

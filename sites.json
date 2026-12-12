@@ -75,6 +75,41 @@
       "referral_template": null
     },
     {
+      "name": "turing",
+      "group": 3,
+      "_note": "Public JSON behind work.turing.com/jobs (POST, no login; checked 12 Dec 2026: 318 jobs in one request). Pay is a maximum (hourly or per task). Per-job referral links need Abdul's login, so they come from the browser refresh bookmark and are joined in by the site build (table referral_links).",
+      "enabled": true,
+      "mode": "json",
+      "parser": "turing",
+      "platform": "turing",
+      "url": "https://work.turing.com/api/jobs/all",
+      "method": "POST",
+      "headers": {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      "payload": {
+        "pageNumber": 1,
+        "pageSize": 500
+      },
+      "referral_template": null
+    },
+    {
+      "name": "handshake",
+      "group": 7,
+      "_note": "Handshake AI opportunities: joinhandshake.com/ai/opportunities lists every role (checked 12 Dec 2026: about 250); each role page is a Framer page without a JobPosting, read by parse_handshake_page. robots.txt allows crawling. One referral link for every job.",
+      "enabled": true,
+      "mode": "html",
+      "page_parser": "handshake",
+      "platform": "handshake",
+      "url": "https://joinhandshake.com/ai/opportunities",
+      "detail_url_globs": [
+        "https://joinhandshake.com/ai/opportunities/?*"
+      ],
+      "max_jobs": 400,
+      "referral_template": "https://joinhandshake.com/move-program/referral?referralCode=3CAAEA&utm_source=referral"
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,

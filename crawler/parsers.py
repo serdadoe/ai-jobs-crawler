@@ -370,6 +370,40 @@ def parse_afterquery(data: dict, site: dict) -> list[dict]:
     return jobs
 
 
+def parse_turing(data: dict, site: dict) -> list[dict]:
+    """work.turing.com/api/jobs/all (POST {"pageNumber": 1, "pageSize": 500}): public, no login.
+
+    Pay is a maximum ("up to"): maxHourlyRate or maxTaskRate, by paymentModel. "places"
+    lists the countries and regions that can apply; none listed means any country.
+    Turing's referral links are made one by one per job while logged in, so they come
+    from Abdul's browser (refresh bookmark) and are joined in by the site build.
+    """
+    jobs = []
+    for j in data.get('jobs') or []:
+        if not isinstance(j, dict) or not j.get('id') or not j.get('title'):
+            continue
+        model = j.get('paymentModel') or ''
+        rate = _number(j.get('maxTaskRate') if model == 'per_task' else j.get('maxHourlyRate'))
+        unit = ('task' if model == 'per_task' else 'hour') if rate else ''
+        places = [str(p).strip() for p in j.get('places') or [] if str(p).strip()]
+        where = 'Remote' if (j.get('locationType') or 'remote') == 'remote' else str(j.get('locationType')).title()
+        location = f"{where} (eligible: {', '.join(places)})" if places else where
+        skills = [s.get('skillName') for s in j.get('skills') or [] if isinstance(s, dict) and s.get('skillName')]
+        description = str(j.get('description') or '')
+        if skills:
+            description += '<p>Skills: ' + ', '.join(skills) + '</p>'
+        created = str(j.get('createdDate') or '')
+        jobs.append(make_job(
+            site['platform'], j['id'], j['title'], f"https://work.turing.com/jobs?jobId={j['id']}",
+            location=location,
+            employment_type=str(j.get('engagementType') or '').capitalize(),
+            pay_min=None, pay_max=rate, pay_currency='USD' if rate else '', pay_unit=unit,
+            description=description,
+            posted_at=created.replace(' ', 'T') + 'Z' if re.match(r'\d{4}-\d\d-\d\d \d', created) else created or None,
+        ))
+    return jobs
+
+
 def parse_generic(data: Any, site: dict) -> list[dict]:
     """For a platform's own JSON endpoint (found in DevTools).
 
@@ -637,6 +671,7 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'meridial_marketplace': parse_meridial_marketplace,
     'micro1': parse_micro1,
     'afterquery': parse_afterquery,
+    'turing': parse_turing,
     'generic': parse_generic,
 }
 
@@ -703,7 +738,64 @@ def parse_dataannotation_page(page: str, url: str, site: dict) -> dict | None:
     )
 
 
-PAGE_PARSERS: dict[str, Callable[[str, str, dict], dict | None]] = {'dataannotation': parse_dataannotation_page}
+HANDSHAKE_CHIP = re.compile(r"^(apply now|up to .*|\$.*|depending on the project|[a-z.' ]+'s|postdocs?|remote|hybrid|on-?site|"
+                            r"part-time|full-time|flexible hours|.*eligible)$", re.I)
+
+
+def parse_handshake_page(page: str, url: str, site: dict) -> dict | None:
+    """joinhandshake.com/ai/opportunities/<role> (a Framer page, no JobPosting).
+
+    Under the title come short tags (Apply now, "Up to $80/hr", degrees, Remote, Part-time...),
+    then the role's sections until "The application process", which is the same on every page.
+    The Handshake job id comes from the page's apply link (hai_job_id).
+    """
+    soup = BeautifulSoup(page, 'html.parser')
+    h1 = soup.find('h1')
+    title = h1.get_text(' ', strip=True) if h1 else ''
+    if not title:
+        return None
+    lines = []
+    for el in h1.find_all_next(['h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li']):
+        if el.find(['p', 'li', 'h2', 'h3', 'h4', 'h5', 'h6']):
+            continue
+        text = el.get_text(' ', strip=True)
+        if not text:
+            continue
+        if text.lower() == 'the application process':
+            break
+        lines.append(text)
+    chips = []
+    while lines and HANDSHAKE_CHIP.match(lines[0]):
+        chips.append(lines.pop(0))
+    if not lines:
+        return None
+    parts = []
+    for line in lines:
+        heading = len(line.split()) <= 6 and not line.rstrip().endswith(('.', ':', '!', '?'))
+        parts.append(f'<h3>{html.escape(line)}</h3>' if heading else f'<p>{html.escape(line)}</p>')
+    pay = next((c for c in chips if '$' in c), '')
+    amounts = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', pay.replace(',', ''))]
+    hourly = bool(re.search(r'/\s*(hr|hour)', pay, re.I))
+    found = re.search(r'hai_job_id(?:%3D|=)(\d+)', page)
+    kinds = [c for c in chips if c.lower() in ('part-time', 'full-time')]
+    places = [c for c in chips if c.lower() in ('remote', 'hybrid', 'on-site', 'onsite')]
+    return make_job(
+        site['platform'], found.group(1) if found else url.rstrip('/').rsplit('/', 1)[-1], title, url.rstrip('/'),
+        location=places[0] if places else '',
+        employment_type=kinds[0] if kinds else 'Contract',
+        pay_text=pay,
+        pay_min=None if pay.lower().startswith('up to') else (min(amounts) if amounts else None),
+        pay_max=max(amounts) if amounts else None,
+        pay_currency='USD' if amounts and '$' in pay else '',
+        pay_unit='hour' if amounts and hourly else '',
+        description=''.join(parts),
+    )
+
+
+PAGE_PARSERS: dict[str, Callable[[str, str, dict], dict | None]] = {
+    'dataannotation': parse_dataannotation_page,
+    'handshake': parse_handshake_page,
+}
 
 # JSON sites whose list lacks details: one extra request per job (sites.json "detail_url").
 DETAIL_PARSERS: dict[str, Callable[[dict, Any, dict], dict]] = {'meridial_marketplace': meridial_marketplace_detail}
