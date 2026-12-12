@@ -1,7 +1,6 @@
 // Codavibe one-click refresh: reads micro1 or AfterQuery jobs in Abdul's own browser
 // (both block cloud servers) and uploads them to n8n, which starts the normal crawler.
-// Click the bookmark on a jobs.micro1.ai job page or experts.afterquery.com/apply.
-// The working bookmark (with the webhook and its private key filled in) is kept outside this public repo.
+// Click the bookmark on jobs.micro1.ai (any page) or experts.afterquery.com.
 (async function () {
   var WEBHOOK = '__WEBHOOK__';
   var KEY = '__KEY__';
@@ -123,16 +122,61 @@
     return { site: 'afterquery', items: data, pages: n, failed: 0 };
   }
 
+  // ---- Turing: your own referral link for each job (needs you logged in to work.turing.com) ----
+  async function send(body) {
+    body.key = KEY;
+    var r = await fetch(WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    var answer = {};
+    try { answer = await r.json(); } catch (e) {}
+    if (!r.ok || !answer.ok) throw new Error((answer && answer.error) || ('n8n answered ' + r.status));
+    return answer;
+  }
+  async function turing() {
+    say('Reading the Turing job list…');
+    var list = await (await fetch('/api/jobs/all', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pageNumber: 1, pageSize: 1000 }) })).json();
+    var ids = (list.jobs || []).map(function (j) { return j.id; }).filter(Boolean);
+    if (!ids.length) throw new Error('No Turing jobs found. Nothing was sent.');
+    say('Checking which jobs already have your link…');
+    var known = (await send({ site: 'turing', action: 'known' })).known || [];
+    var missing = ids.filter(function (id) { return known.indexOf('turing:' + id) < 0; });
+    if (!missing.length) return 'All ' + ids.length + ' Turing jobs already have your referral link.';
+    if (DRY) { window.__codavibeResult = { ids: ids, missing: missing }; return 'Test only: ' + missing.length + ' of ' + ids.length + ' jobs need a link, nothing fetched.'; }
+    var token = localStorage.getItem('token') || '';
+    if (!token) throw new Error('Log in to Turing first, then click the bookmark again.');
+    var auth = 'Bearer ' + (token.charAt(0) === '"' ? JSON.parse(token) : token);
+    var batch = [], saved = 0, failed = 0;
+    for (var i = 0; i < missing.length; i++) {
+      say('Getting your Turing referral links: ' + (i + 1) + ' / ' + missing.length);
+      try {
+        // Turing's own pages send your login token (kept in this browser) the same way; it only goes to work.turing.com.
+        var r = await fetch('/api/referrals/link?jobId=' + missing[i], { headers: { accept: 'application/json', authorization: auth } });
+        if (r.status === 401 || r.status === 403) throw new Error('Log in to Turing first, then click the bookmark again.');
+        var url = r.ok ? ((await r.json()).data || {}).referralURL : '';
+        if (url) batch.push({ job_key: 'turing:' + missing[i], url: url }); else failed++;
+      } catch (e) {
+        if (/Log in/.test(e.message)) throw e;
+        failed++;
+      }
+      if (batch.length === 25 || (i === missing.length - 1 && batch.length)) { saved += (await send({ site: 'turing', items: batch })).saved || 0; batch = []; }
+      await new Promise(function (res) { setTimeout(res, 800); });
+    }
+    return 'Done: ' + saved + ' new Turing referral links saved (' + (ids.length - missing.length) + ' already known' +
+      (failed ? ', ' + failed + ' could not be made' : '') + ').<br>They show on the site after its next update (every 3 hours).';
+  }
+
   try {
     var host = location.hostname, got;
+    if (host === 'work.turing.com') { say(await turing(), true); return; }
     if (host === 'jobs.micro1.ai') got = await micro1();
     else if (host === 'experts.afterquery.com') got = await afterquery();
     else if (/(^|\.)micro1\.ai$/.test(host)) {
       say('Open any micro1 job (its address starts with jobs.micro1.ai/post/), then click the bookmark there.', true);
       return;
     } else {
-      say('Open <a style="color:#a99cff" href="https://jobs.micro1.ai/sitemap.xml">jobs.micro1.ai</a> or ' +
-          '<a style="color:#a99cff" href="https://experts.afterquery.com/apply">experts.afterquery.com</a>, then click the bookmark there.', true);
+      say('Open a <a style="color:#a99cff" href="https://jobs.micro1.ai/post/10fde824-3183-472a-b5e7-e226b783bece">micro1 job</a>, ' +
+          '<a style="color:#a99cff" href="https://experts.afterquery.com/apply">AfterQuery</a> or ' +
+          '<a style="color:#a99cff" href="https://work.turing.com/jobs">Turing jobs</a>, then click the bookmark there.', true);
       return;
     }
     var count = got.site === 'micro1' ? got.items.length : got.pages;

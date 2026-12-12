@@ -90,7 +90,7 @@ python -m crawler.main --site mercor --dry-run                 # test one site
 python -m crawler.main                                         # crawl all enabled sites and send to n8n
 ```
 
-## Browser refresh (micro1, AfterQuery)
+## Browser refresh (micro1, AfterQuery, Turing links)
 
 micro1 and AfterQuery refuse cloud servers (403 and a bot challenge), so they are also
 refreshed from Abdul's own browser. The "Codavibe refresh" bookmark, clicked on a
@@ -100,4 +100,15 @@ n8n workflow "Codavibe Jobs: browser refresh". n8n keeps the upload in Supabase
 (`browser_drops`, 14 days) and starts this workflow with `site` and `upload`; the crawler
 reads the upload back (`--upload ID`, same key as the intake) and parses it with the usual
 parsers, so the jobs, intake, closing and alerts are the same as for a crawl. The bookmark's source is `tools/browser-refresh.js` (webhook and key left out).
+
+Turing's jobs are crawled on schedule (group 3, `work.turing.com/api/jobs/all`), but its
+referral links are made per job and only for a logged-in user. Clicked on
+work.turing.com/jobs, the same bookmark asks n8n which jobs already have a link, requests
+links for the rest from Turing (`/api/referrals/link`, with the page's own login token,
+which never leaves Turing) and saves them in Supabase (`referral_links`). The website build
+(serdadoe/codavibe-jobs, `scripts/fetch_jobs.py`) joins them in, so scheduled crawls never
+overwrite them.
+
+Handshake AI (group 7) is read from joinhandshake.com/ai/opportunities and each role page
+(`parse_handshake_page`); every job uses the same referral link.
 
