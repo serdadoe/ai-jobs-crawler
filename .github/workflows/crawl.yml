@@ -15,6 +15,10 @@ on:
         description: "Crawl only this group (1-8). Leave both blank to crawl every enabled site."
         required: false
         default: ""
+      upload:
+        description: "Upload number from the browser refresh (n8n). Set by n8n together with site."
+        required: false
+        default: ""
   # Crawl every enabled site straight away when the crawler or site list changes.
   push:
     branches: [main]
@@ -43,8 +47,10 @@ jobs:
         env:
           SITE: ${{ inputs.site }}
           GROUP: ${{ inputs.group }}
+          UPLOAD: ${{ inputs.upload }}
         run: |
-          if [ -n "$SITE" ]; then ARGS="--site $SITE"
+          if [ -n "$UPLOAD" ] && [ -n "$SITE" ]; then ARGS="--site $SITE --upload $UPLOAD"
+          elif [ -n "$SITE" ]; then ARGS="--site $SITE"
           elif [ -n "$GROUP" ]; then ARGS="--group $GROUP"
           else ARGS=""; fi
           echo "args=$ARGS" >> "$GITHUB_OUTPUT"

@@ -47,7 +47,7 @@ from crawlee.crawlers import (
 )
 from crawlee.storages import RequestQueue
 
-from crawler.parsers import DETAIL_PARSERS, JSON_PARSERS, PAGE_PARSERS, clean_text, make_job, parse_jobposting_page
+from crawler.parsers import DETAIL_PARSERS, JSON_PARSERS, PAGE_PARSERS, UPLOAD_PARSERS, clean_text, make_job, parse_jobposting_page
 from crawler.sender import send_to_n8n
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -386,6 +386,38 @@ async def run_browser(sites: list[dict]) -> None:
 
 # ---------- entry point ----------
 
+def read_upload(upload_id: int) -> bool:
+    """Jobs read in Abdul's browser for a site that blocks cloud servers (micro1, AfterQuery).
+
+    n8n keeps the upload; this reads it back through n8n's webhook (same key as the
+    intake) and parses it with the site's usual parser, so the jobs are the same as a crawl's."""
+    import httpx
+
+    base = os.environ.get('N8N_WEBHOOK_URL', '').strip()
+    url = os.environ.get('N8N_UPLOAD_URL', '').strip() or (base.rsplit('/', 1)[0] + '/codavibe-browser-upload' if base else '')
+    if not url:
+        print('N8N_WEBHOOK_URL is not set: cannot read the upload.')
+        return False
+    response = httpx.get(url, params={'id': upload_id}, timeout=60,
+                         headers={'X-Crawler-Key': os.environ.get('N8N_WEBHOOK_SECRET', '').strip()})
+    response.raise_for_status()
+    data = response.json()
+    if isinstance(data, list):
+        data = data[0] if data else {}
+    name = data.get('site')
+    if name not in SITES or name not in UPLOAD_PARSERS:
+        print(f'Upload {upload_id}: site {name!r} is not one this run was started for ({", ".join(SITES)}).')
+        return False
+    site = SITES[name]
+    st = stat(name)
+    st['mode'] = 'browser upload'
+    items = data.get('items')
+    for job in UPLOAD_PARSERS[name](items, site):
+        add_job(site, job)
+    print(f"[{name}] upload {upload_id}: {len(items) if isinstance(items, list) else 'listing'} items read, {st['jobs']} jobs kept")
+    return True
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--config', default=str(ROOT / 'sites.json'))
@@ -396,6 +428,8 @@ async def main() -> int:
     parser.add_argument('--count', action='store_true', help='print how many sites would be crawled and exit')
     parser.add_argument('--dry-run', action='store_true', help='save output/jobs.json but do not post to n8n')
     parser.add_argument('--needs-browser', action='store_true', help='print true/false and exit')
+    parser.add_argument('--upload', type=int, metavar='ID',
+                        help='parse the jobs uploaded from your browser (n8n "browser refresh") instead of crawling')
     args = parser.parse_args()
 
     load_dotenv(ROOT / '.env')
@@ -411,15 +445,20 @@ async def main() -> int:
         return 0
 
     started = datetime.now(timezone.utc)
-    for mode, runner in (('json', run_json), ('sitemap', run_sitemap), ('html', run_html), ('browser', run_browser)):
-        group = [s for s in SITES.values() if s['mode'] == mode]
-        for s in group:
-            stat(s['name'])
-        if group:
-            await runner(group)
+    if args.upload:
+        if not read_upload(args.upload):
+            return 1
+    else:
+        for mode, runner in (('json', run_json), ('sitemap', run_sitemap), ('html', run_html), ('browser', run_browser)):
+            group = [s for s in SITES.values() if s['mode'] == mode]
+            for s in group:
+                stat(s['name'])
+            if group:
+                await runner(group)
 
     run = {
         'group': args.group,
+        'source': 'browser upload' if args.upload else 'crawl',
         'run_id': os.environ.get('GITHUB_RUN_ID') or started.strftime('local-%Y%m%d-%H%M%S'),
         'started_at': started.isoformat(),
         'finished_at': datetime.now(timezone.utc).isoformat(),

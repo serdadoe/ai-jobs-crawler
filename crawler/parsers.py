@@ -560,7 +560,11 @@ def _number(value: Any) -> float | None:
 def micro1_extras(flight: str) -> dict | None:
     """micro1 post pages also carry the job record itself: status and pay, which the JobPosting leaves out."""
     record = find_object(flight, r'"client_job_id"', lambda o: isinstance(o, dict) and 'job_status' in o)
-    if not record:
+    return micro1_record_extras(record)
+
+
+def micro1_record_extras(record: Any) -> dict | None:
+    if not isinstance(record, dict):
         return None
     hourly = record.get('ideal_hourly_rate') or {}
     extras = {'status': str(record.get('job_status') or '').lower()}
@@ -588,8 +592,12 @@ def parse_jobposting_page(page: str, url: str, site: dict) -> dict | None:
         return None
     job = parse_job_posting(posting, url, site)
     reader = PAGE_EXTRAS.get(site.get('page_extras', ''))
-    extras = reader(flight) if (job and reader) else None
-    if extras:
+    return apply_extras(job, reader(flight) if (job and reader) else None)
+
+
+def apply_extras(job: dict | None, extras: dict | None) -> dict | None:
+    """Status and pay from a page's own job record win over the JobPosting."""
+    if job and extras:
         if extras.get('status') and extras['status'] != 'open':
             return None
         if extras.get('pay_min') or extras.get('pay_max'):
@@ -598,6 +606,27 @@ def parse_jobposting_page(page: str, url: str, site: dict) -> dict | None:
             job['pay_unit'] = extras['pay_unit']
             job['pay_currency'] = job['pay_currency'] or 'USD'
     return job
+
+
+def parse_micro1_upload(items: list, site: dict) -> list[dict]:
+    """micro1 pages read in Abdul's browser (micro1 blocks cloud servers). Each item is
+    {"url", "posting" (the page's JobPosting), "record" (the page's job record)}, so the
+    jobs come out exactly as a sitemap crawl of the same pages would make them."""
+    jobs = []
+    for it in items or []:
+        if not isinstance(it, dict) or not isinstance(it.get('posting'), dict) or not it.get('url'):
+            continue
+        job = apply_extras(parse_job_posting(it['posting'], it['url'], site), micro1_record_extras(it.get('record')))
+        if job:
+            jobs.append(job)
+    return jobs
+
+
+# Data uploaded from Abdul's browser (n8n "browser refresh"), by site name.
+UPLOAD_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
+    'micro1': parse_micro1_upload,
+    'afterquery': lambda data, site: parse_afterquery(data if isinstance(data, dict) else {}, site),
+}
 
 
 JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {

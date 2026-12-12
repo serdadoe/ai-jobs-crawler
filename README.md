@@ -89,3 +89,15 @@ The `site/` folder and `crawler/build_site.py` here are the old copy and are no 
 python -m crawler.main --site mercor --dry-run                 # test one site
 python -m crawler.main                                         # crawl all enabled sites and send to n8n
 ```
+
+## Browser refresh (micro1, AfterQuery)
+
+micro1 and AfterQuery refuse cloud servers (403 and a bot challenge), so they are also
+refreshed from Abdul's own browser. The "Codavibe refresh" bookmark, clicked on a
+jobs.micro1.ai job page or on experts.afterquery.com/apply, reads the jobs there (micro1:
+every /post/ page in the sitemap; AfterQuery: /api/jobs/listings) and uploads them to the
+n8n workflow "Codavibe Jobs: browser refresh". n8n keeps the upload in Supabase
+(`browser_drops`, 14 days) and starts this workflow with `site` and `upload`; the crawler
+reads the upload back (`--upload ID`, same key as the intake) and parses it with the usual
+parsers, so the jobs, intake, closing and alerts are the same as for a crawl.
+
