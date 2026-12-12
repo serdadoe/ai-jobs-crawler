@@ -318,6 +318,20 @@ async def run_html(sites: list[dict]) -> None:
     @crawler.router.default_handler
     async def listing(context: BeautifulSoupCrawlingContext) -> None:
         site = SITES[context.request.user_data['site']]
+        if site.get('link_pattern'):
+            # Job paths read straight from the listing's HTML (for relative links that resolve
+            # differently once the server adds a trailing slash), joined to link_base.
+            from urllib.parse import urljoin
+            skip = set(site.get('link_exclude', []))
+            found = []
+            for path in re.findall(site['link_pattern'], str(context.soup)):
+                if path not in skip and path not in found:
+                    found.append(path)
+            await context.add_requests([
+                Request.from_url(urljoin(site['link_base'], p), label='DETAIL', user_data={'site': site['name']})
+                for p in found[:site.get('max_jobs', 200)]])
+            context.log.info(f"[{site['name']}] {len(found)} job links on the listing")
+            return
         await context.enqueue_links(
             selector=site.get('link_selector', 'a'), include=detail_globs(site), label='DETAIL',
             user_data={'site': site['name']}, limit=site.get('max_jobs', 200),

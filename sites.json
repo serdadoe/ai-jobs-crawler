@@ -103,11 +103,13 @@
       "page_parser": "handshake",
       "platform": "handshake",
       "url": "https://joinhandshake.com/ai/opportunities",
-      "detail_url_globs": [
-        "https://joinhandshake.com/ai/opportunities/?*"
-      ],
       "max_jobs": 400,
-      "referral_template": "https://joinhandshake.com/move-program/referral?referralCode=3CAAEA&utm_source=referral"
+      "referral_template": "https://joinhandshake.com/move-program/referral?referralCode=3CAAEA&utm_source=referral",
+      "link_pattern": "\\./opportunities/([a-z0-9()_-]+)",
+      "link_base": "https://joinhandshake.com/ai/opportunities/",
+      "link_exclude": [
+        "fellow-stories"
+      ]
     },
     {
       "name": "greenhouse-xai",
