@@ -120,3 +120,8 @@ The last step of `crawl.yml` always runs (`crawler/notify.py`): it posts how the
 run updates" sends one Telegram message per run. The problem alerts (blocked, big drop,
 platform gone quiet) still come from "Codavibe Jobs: crawler alerts".
 
+Alignerr (group 8, `crawler/alignerr.py`): www.alignerr.com/api/jobs lists each role once per
+city for job-board adverts (about 5,600 rows). The crawler groups them by role, reads each
+role's master job page, and lists every master role once (about 390), linked to
+alignerr.com/jobs/<master id>. No referral link yet.
+
