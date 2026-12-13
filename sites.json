@@ -172,6 +172,45 @@
       "url": "https://api.lever.co/v0/postings/rws?mode=json"
     },
     {
+      "name": "remo",
+      "group": 1,
+      "_note": "Remo Experts (rex.zone): the public list behind rex.zone/open-opportunities returns every open role with description, free-text pay and allowed countries in one request (32 on 13 Dec 2026). No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "remo",
+      "platform": "remo",
+      "url": "https://www.rex.zone/get-open-opportunities"
+    },
+    {
+      "name": "telus",
+      "group": 3,
+      "_note": "TELUS Digital AI: the public list behind telusinternational.ai/opportunities (POST, 15 roles on 13 Dec 2026) gives pay and country; each role's public record adds the description. No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "telus",
+      "platform": "telus",
+      "method": "POST",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "payload": {
+        "page": 1,
+        "limit": 100
+      },
+      "url": "https://api.telusinternational.ai/apapi/v1/jobs-entry/list-job-posts",
+      "detail_url": "https://api.telusinternational.ai/apapi/v1/jobs-entry/job-posts/{source_id}/public"
+    },
+    {
+      "name": "mindrift",
+      "group": 4,
+      "_note": "Mindrift (Toloka): the open project cards on mindrift.ai/apply (25 on 13 Dec 2026), each read from Toloka's Workable board for description and location; pay as shown on the card. No referral link.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "mindrift",
+      "platform": "mindrift",
+      "url": "https://mindrift.ai/apply"
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,

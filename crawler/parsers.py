@@ -788,6 +788,109 @@ def parse_rws(data: list, site: dict) -> list[dict]:
         ))
     return jobs
 
+REMO_RANGE = re.compile(r'\$\s*(\d[\d,.]*)(?:\s*(?:-|–|to)\s*\$?\s*(\d[\d,.]*))?')
+
+
+def remo_pay(text: str) -> tuple[float | None, float | None, str]:
+    """Remo's compensation is free text: "$30-60/hr", "USD $50-120 per hour, adjusted by country",
+    "Up to USD $125 per hour", "$20-25/accepted hour of conversation". Hourly figures only;
+    anything else stays as text."""
+    m = REMO_RANGE.search(text or '')
+    if not m or not re.search(r'/\s*(?:accepted\s+)?h(?:ou)?r|per\s+hour|hourly', text, re.I):
+        return None, None, ''
+    low = _number(m.group(1).replace(',', ''))
+    high = _number(m.group(2).replace(',', '')) if m.group(2) else low
+    if re.search(r'up to', text[:m.start() + 3], re.I):
+        return None, high, 'hour'
+    return low, high, 'hour'
+
+
+def parse_remo(data: list, site: dict) -> list[dict]:
+    """www.rex.zone/get-open-opportunities: the public list behind rex.zone/open-opportunities.
+
+    One call returns every open role (32 on 13 Dec 2026) with description, requirements,
+    free-text compensation and the countries that can apply (["ALL"] means anywhere).
+    """
+    jobs = []
+    for j in data if isinstance(data, list) else []:
+        if not isinstance(j, dict) or not j.get('jobId') or not j.get('jobTitle'):
+            continue
+        countries = [str(c) for c in j.get('countries') or [] if c and str(c).upper() != 'ALL']
+        location = f"Remote (eligible: {', '.join(countries)})" if countries else 'Remote'
+        comp = clean_text(str(j.get('compensation') or ''))
+        low, high, unit = remo_pay(comp)
+        parts = [str(j.get('jobDescription') or ''), str(j.get('requirements') or '')]
+        if comp:
+            parts.append('Compensation: ' + comp)
+        skills = [str(s.get('name') if isinstance(s, dict) else s) for s in j.get('skills') or [] if s]
+        if skills:
+            parts.append('Skills: ' + ', '.join(skills))
+        jobs.append(make_job(
+            site['platform'], j['jobId'], j['jobTitle'], f"https://www.rex.zone/open-opportunities/{j['jobId']}",
+            location=location, employment_type='Contractor',
+            pay_text='' if unit else comp[:120],
+            pay_min=low, pay_max=high, pay_currency='USD' if unit else '', pay_unit=unit,
+            description=markdown_to_text('\n\n'.join(p for p in parts if p.strip())),
+            posted_at=j.get('publishTime'),
+        ))
+    return jobs
+
+
+TELUS_UNITS = {'per_hour': 'hour', 'per_unit': 'task'}
+
+
+def telus_place(name: str) -> str:
+    name = (name or '').strip()
+    if not name or name.lower() in ('global', 'worldwide'):
+        return 'Remote'
+    return f'Remote (eligible: {name[:1].upper() + name[1:]})'
+
+
+def parse_telus(data: dict, site: dict) -> list[dict]:
+    """api.telusinternational.ai/apapi/v1/jobs-entry/list-job-posts (POST): the public list behind
+    telusinternational.ai/opportunities (15 roles on 13 Dec 2026). The list has pay and country
+    but no description; telus_detail reads each job's public record (sites.json "detail_url")."""
+    jobs = []
+    for j in (data or {}).get('data') or []:
+        if not isinstance(j, dict) or not j.get('id') or not j.get('title'):
+            continue
+        comp = j.get('compensation') or {}
+        unit = TELUS_UNITS.get(comp.get('unit') or '', '')
+        low = _number(comp.get('amount'))
+        high = _number(comp.get('max_amount')) or low
+        jobs.append(make_job(
+            site['platform'], j['id'], j['title'], f"https://www.telusinternational.ai/cmp/public/jobs/available/{j['id']}",
+            location=telus_place(j.get('hiring_country') or ''), employment_type='Freelance',
+            pay_min=low, pay_max=high, pay_currency=(comp.get('currency') or 'USD') if low else '', pay_unit=unit if low else '',
+            posted_at=j.get('ctime'),
+        ))
+    return jobs
+
+
+def telus_detail(job: dict, data: dict, site: dict) -> dict:
+    """jobs-entry/job-posts/{id}/public: description, how to qualify and the country."""
+    d = data.get('data', data) if isinstance(data, dict) else {}
+    country = (d.get('country') or {}).get('name') if isinstance(d.get('country'), dict) else ''
+    region = (d.get('region') or {}).get('name') if isinstance(d.get('region'), dict) else ''
+    place = 'Remote' if d.get('is_global') else telus_place(country or region or '')
+    if place == 'Remote' and not d.get('is_global'):
+        place = job['location']
+    description = (d.get('description') or '')
+    if d.get('qualification_path'):
+        description += '<h3>How to qualify</h3>' + d['qualification_path']
+    language = (d.get('language') or {}).get('name') if isinstance(d.get('language'), dict) else ''
+    if language:
+        description += f'<p>Language: {language}</p>'
+    comp = d.get('compensation') or {}
+    low = _number(comp.get('amount')) or job['pay_min']
+    high = _number(comp.get('amount_max_range')) or job['pay_max'] or low
+    return make_job(
+        site['platform'], job['source_id'], d.get('title') or job['title'], job['url'],
+        location=place, employment_type=job['employment_type'],
+        pay_min=low, pay_max=high, pay_currency=job['pay_currency'], pay_unit=job['pay_unit'],
+        description=description, posted_at=job['posted_at'],
+    )
+
 # Data uploaded from Abdul's browser (n8n "browser refresh"), by site name.
 UPLOAD_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'micro1': parse_micro1_upload,
@@ -807,6 +910,8 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'babel': parse_babel,
     'outlier': parse_outlier,
     'rws': parse_rws,
+    'remo': parse_remo,
+    'telus': parse_telus,
     'generic': parse_generic,
 }
 
@@ -933,4 +1038,4 @@ PAGE_PARSERS: dict[str, Callable[[str, str, dict], dict | None]] = {
 }
 
 # JSON sites whose list lacks details: one extra request per job (sites.json "detail_url").
-DETAIL_PARSERS: dict[str, Callable[[dict, Any, dict], dict]] = {'meridial_marketplace': meridial_marketplace_detail}
+DETAIL_PARSERS: dict[str, Callable[[dict, Any, dict], dict]] = {'meridial_marketplace': meridial_marketplace_detail, 'telus': telus_detail}
