@@ -843,7 +843,9 @@ def telus_place(name: str) -> str:
     name = (name or '').strip()
     if not name or name.lower() in ('global', 'worldwide'):
         return 'Remote'
-    return f'Remote (eligible: {name[:1].upper() + name[1:]})'
+    if name.islower() or '_' in name:  # regions come as 'europe', 'north_america'
+        name = name.replace('_', ' ').title()
+    return f'Remote (eligible: {name})'
 
 
 def parse_telus(data: dict, site: dict) -> list[dict]:
