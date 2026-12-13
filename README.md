@@ -52,6 +52,14 @@ referral link; each job's own public record adds the description, pay and eligib
 countries) and its Greenhouse board. The site build drops a Greenhouse posting whose
 title matches a marketplace job, so the referral version is shown.
 
+Remo Experts (group 1), TELUS Digital AI (group 3) and Mindrift (group 4) have no referral
+link. Remo: one public request to rex.zone/get-open-opportunities (pay is free text; hourly
+figures are read, anything else stays as text). TELUS: the public list behind
+telusinternational.ai/opportunities, then each role's public record for the description.
+Mindrift (`crawler/mindrift.py`): the open project cards on mindrift.ai/apply, each read from
+Toloka's Workable board for description and location; the Workable board itself repeats the
+same projects hundreds of times, so the cards are the list.
+
 Group 5 holds Babel Audio, Outlier and RWS TrainAI (AfterQuery there is off and refreshed
 from the browser). Each is one public JSON request with full descriptions and no referral
 link: Babel's tRPC list behind babel.audio/jobs (pay per hour of recorded audio), Outlier's
