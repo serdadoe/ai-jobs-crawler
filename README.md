@@ -52,6 +52,12 @@ referral link; each job's own public record adds the description, pay and eligib
 countries) and its Greenhouse board. The site build drops a Greenhouse posting whose
 title matches a marketplace job, so the referral version is shown.
 
+Group 5 holds Babel Audio, Outlier and RWS TrainAI (AfterQuery there is off and refreshed
+from the browser). Each is one public JSON request with full descriptions and no referral
+link: Babel's tRPC list behind babel.audio/jobs (pay per hour of recorded audio), Outlier's
+job-board list behind app.outlier.ai/opportunities (POST `{}`; pay is a maximum), and RWS's
+Lever board `rws` (all TrainAI roles; the rate is read from the text, "Rate: 7 USD/hour").
+
 micro1 is on in group 4 on trial: it usually answers 403 to data-centre networks
 (GitHub Actions and PikaPods, tested 9 Dec 2026), but some GitHub runs get through. In
 sitemap mode a refused site gets 1 retry per page and is given up after 10 refused pages
