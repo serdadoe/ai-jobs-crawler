@@ -34,10 +34,11 @@ def main() -> int:
     site = re.search(r'--site (\S+)', a.args)
     upload = '--upload' in a.args
     sites = json.loads((ROOT / 'sites.json').read_text(encoding='utf-8'))['sites']
-    off = []
+    off, daily = [], []
     if group:
         planned = [s['name'] for s in sites if s.get('group') == int(group.group(1)) and s.get('enabled', True)]
         off = [s['name'] for s in sites if s.get('group') == int(group.group(1)) and not s.get('enabled', True)]
+        daily = [s['name'] for s in sites if s.get('group') == int(group.group(1)) and s.get('enabled', True) and s.get('daily')]
     elif site:
         planned = [site.group(1)]
     else:
@@ -55,6 +56,9 @@ def main() -> int:
         'dry_run': '--dry-run' in a.args,
         'planned': planned,
         'off': off,
+        'daily': daily,
+        'daily_at': {s['name']: f"{s.get('daily_hour', s['group'] - 1):02d}:17"
+                     for s in sites if s['name'] in daily} if group else None,
         'summary': summary,
         'started_at': a.started or None,
         'finished_at': datetime.now(timezone.utc).isoformat(),

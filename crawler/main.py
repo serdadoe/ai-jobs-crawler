@@ -106,10 +106,13 @@ def load_sites(config_path: Path, only: str | None, group: int | None = None) ->
     for s in sites:
         if not s.get('enabled', True) or (group is not None and s.get('group') != group):
             continue
-        # "daily": true -> in scheduled (group) runs, only the group's first slot of the day
-        # (group 6 at 05:17 UTC), with an hour's slack for runs that start late.
-        if group is not None and s.get('daily') and hour not in (group - 1, group):
-            continue
+        # "daily": true -> in scheduled (group) runs, only one slot of the day: "daily_hour"
+        # (UTC) if set, else the group's first slot (group 6: 05:17), with an hour's slack for
+        # runs that start late. DataAnnotation 05:17, Begun 13:17 (both group 6).
+        if group is not None and s.get('daily'):
+            due = s.get('daily_hour', group - 1)
+            if hour not in (due, (due + 1) % 24):
+                continue
         chosen[s['name']] = s
     return chosen
 

@@ -125,9 +125,9 @@ city for job-board adverts (about 5,600 rows). The crawler groups them by role, 
 role's master job page, and lists every master role once (about 390), linked to
 alignerr.com/jobs/<master id>. No referral link yet.
 
-Begun (group 5, `crawler/begun.py`): the only public list is the "Featured opportunities"
+Begun (group 6, once a day at 13:17 UTC via "daily_hour": 13, `crawler/begun.py`): the only public list is the "Featured opportunities"
 feed (pollen.begun.com/agent/opportunities/featured, at most 5 per call: one fixed, four
 random). The crawler calls it at a polite pace until 60 calls in a row bring nothing new
-(about 300 calls, 2-3 minutes, about 200 opportunities). Because the list comes from random
+(about 300 calls, 2-3 minutes, about 200 opportunities). It runs once a day, in group 5's first slot (04:17 UTC), since its opportunities carry no posting date. Because the list comes from random
 draws, Begun jobs close after 3 days unseen instead of 2. One referral link for every job.
 
