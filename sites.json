@@ -124,6 +124,17 @@
       "referral_template": null
     },
     {
+      "name": "begun",
+      "group": 5,
+      "_note": "Begun (formerly Ethos). The only public list is pollen.begun.com/agent/opportunities/featured?limit=5, which returns one fixed and four random opportunities per call (pool of about 200 in Dec 2026); crawler/begun.py calls it until 60 calls in a row bring nothing new. Group 5 is otherwise idle (AfterQuery is refreshed from the browser). One referral link for every job.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "begun",
+      "platform": "begun",
+      "url": "https://app.begun.com/refer/4a82cb787lyq",
+      "referral_template": "https://app.begun.com/refer/4a82cb787lyq"
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,

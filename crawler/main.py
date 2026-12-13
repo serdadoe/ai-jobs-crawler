@@ -365,9 +365,9 @@ async def run_html(sites: list[dict]) -> None:
 # before the job pages are read (Alignerr: one role posted once per city).
 
 async def run_custom(sites: list[dict]) -> None:
-    from crawler import alignerr
+    from crawler import alignerr, begun
 
-    runners = {'alignerr': alignerr.crawl}
+    runners = {'alignerr': alignerr.crawl, 'begun': begun.crawl}
     for site in sites:
         st = stat(site['name'])
         try:
@@ -378,7 +378,7 @@ async def run_custom(sites: list[dict]) -> None:
             continue
         for job in jobs:
             add_job(site, job)
-        print(f"[{site['name']}] {st.get('listed', 0)} listings, {st.get('roles', 0)} roles, {st['jobs']} jobs kept")
+        print(f"[{site['name']}] {st.get('listed', 0)} listings or feed calls, {st.get('roles', 0)} roles, {st['jobs']} jobs kept")
 
 
 # ---------- mode: browser ----------
