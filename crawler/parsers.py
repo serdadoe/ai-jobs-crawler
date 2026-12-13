@@ -731,9 +731,17 @@ def parse_outlier(data: dict, site: dict) -> list[dict]:
     return jobs
 
 
-RWS_RATE = re.compile(r'Rate:\s*(?:up to\s*)?([\d.,]+)(?:\s*(?:-|–|to)\s*([\d.,]+))?\s*([A-Z]{3}|[$€£])?'
-                      r'\s*(?:/|per)\s*(hour|hr|task|item|minute|word)', re.I)
+RWS_RATE = re.compile(r'(?:Rate|Pay)\s*:\s*(up to|starting at|from)?\s*([\d.,]+)(?:\s*(?:-|\u2013|to)\s*([\d.,]+))?\s*'
+                      r'([A-Z]{3}|[$\u20ac\u00a3])?\s*(?:/|per)\s*(hour|hr|task|item|minute|word)', re.I)
 CURRENCY_SIGNS = {'$': 'USD', '€': 'EUR', '£': 'GBP'}
+
+
+def rws_number(text: str) -> float | None:
+    """'15,75' (European decimal comma) -> 15.75; '1,200' -> 1200."""
+    text = text.strip().rstrip('.,')
+    if re.fullmatch(r'\d+,\d{1,2}', text):
+        text = text.replace(',', '.')
+    return _number(text.replace(',', ''))
 
 
 def parse_rws(data: list, site: dict) -> list[dict]:
@@ -757,18 +765,21 @@ def parse_rws(data: list, site: dict) -> list[dict]:
         currency = unit = ''
         m = RWS_RATE.search(plain)
         if m:
-            unit = {'hr': 'hour', 'item': 'task'}.get(m.group(4).lower(), m.group(4).lower())
+            unit = {'hr': 'hour', 'item': 'task'}.get(m.group(5).lower(), m.group(5).lower())
             if unit in ('hour', 'task'):
-                pay_min = _number(m.group(1).replace(',', ''))
-                pay_max = _number(m.group(2).replace(',', '')) if m.group(2) else pay_min
-                sign = (m.group(3) or 'USD').upper()
+                low = rws_number(m.group(2))
+                high = rws_number(m.group(3)) if m.group(3) else low
+                qualifier = (m.group(1) or '').lower()
+                pay_min, pay_max = (None, high) if qualifier == 'up to' else (low, None) if qualifier else (low, high)
+                sign = (m.group(4) or 'USD').upper()
                 currency = CURRENCY_SIGNS.get(sign, sign)
             else:
                 unit = ''
         country = COUNTRY_NAMES.get(str(j.get('country') or '').upper(), '')
         title = re.sub(r'\s+', ' ', j['text']).strip()
         pool = 'talent pool' in title.lower() or title.startswith('*')
-        location = f'Remote (eligible: {country})' if country and not pool else 'Remote'
+        anywhere = re.search(r'Location:\s*Remote anywhere', plain, re.I)
+        location = f'Remote (eligible: {country})' if country and not pool and not anywhere else 'Remote'
         jobs.append(make_job(
             site['platform'], j['id'], title.lstrip('*').strip(), j.get('hostedUrl') or f"https://jobs.lever.co/rws/{j['id']}",
             location=location, employment_type=cats.get('commitment', ''),
