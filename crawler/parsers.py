@@ -656,6 +656,127 @@ def parse_micro1_upload(items: list, site: dict) -> list[dict]:
     return jobs
 
 
+def parse_babel(data: Any, site: dict) -> list[dict]:
+    """www.babel.audio/api/trpc/jobs.getPublicJobs (the list behind babel.audio/jobs): public, no login.
+
+    One call returns every public job with its full description (54 on 13 Dec 2026). Pay is
+    per hour of recorded audio ("$7.00/audio hr" on the site). The project's allowedCountries
+    (names) or allowedLocales (country codes) say who can apply; none means anyone.
+    """
+    try:
+        items = data[0]['result']['data']['json']
+    except (KeyError, IndexError, TypeError):
+        items = []
+    jobs = []
+    for j in items if isinstance(items, list) else []:
+        if not isinstance(j, dict) or not j.get('shortName') or not j.get('title') or j.get('isPublic') is False:
+            continue
+        project = j.get('project') or {}
+        places = [str(c) for c in project.get('allowedCountries') or [] if c]
+        if not places:
+            places = [COUNTRY_NAMES.get(str(c).upper(), str(c)) for c in project.get('allowedLocales') or [] if c]
+        location = f"Remote (eligible: {', '.join(dict.fromkeys(places))})" if places else 'Remote'
+        rate = _number(j.get('payRate'))
+        low = high = rate
+        span = j.get('payRateRange')
+        if isinstance(span, dict):
+            low = _number(span.get('min')) or low
+            high = _number(span.get('max')) or high
+        language = project.get('languageName')
+        description = str(j.get('description') or '').replace('\r', '')
+        if language:
+            description += f'\n\nLanguage: {language}'
+        slug = j['shortName']
+        created = str(j.get('createdAt') or '')
+        jobs.append(make_job(
+            site['platform'], slug, j['title'], f'https://www.babel.audio/jobs/{slug}',
+            location=location, employment_type='Contractor',
+            pay_min=low, pay_max=high, pay_currency='USD' if rate else '', pay_unit='audio-hour' if rate else '',
+            description=markdown_to_text(description),
+            posted_at=created.replace(' ', 'T')[:19] + 'Z' if created else None,
+        ))
+    return jobs
+
+
+def markdown_to_text(text: str) -> str:
+    """Babel writes descriptions in Markdown: drop heading marks and bold stars, keep the lines."""
+    text = re.sub(r'^#{1,6}\s*', '', text, flags=re.M)
+    text = re.sub(r'\*\*(.+?)\*\*', r'\1', text)
+    return re.sub(r'^\s*[*-]\s+', '• ', text, flags=re.M)
+
+
+def parse_outlier(data: dict, site: dict) -> list[dict]:
+    """app.outlier.ai/internal/experts/job-board/jobs (POST {}): the list behind app.outlier.ai/opportunities.
+
+    Public, no login; every open job in one call (24 on 13 Dec 2026) with the full description.
+    Pay is a maximum ("Up to $25 USD/hr"); allowedCountries lists who can apply.
+    """
+    jobs = []
+    for j in (data or {}).get('jobs') or []:
+        if not isinstance(j, dict) or not j.get('id') or not j.get('title'):
+            continue
+        places = [str(c) for c in j.get('allowedCountries') or [] if c]
+        location = f"Remote (eligible: {', '.join(places)})" if places else 'Remote'
+        rate = _number(j.get('maxHourlyRateUsd'))
+        skills = [str(s) for s in j.get('skillNames') or [] if s]
+        description = str(j.get('content') or '')
+        if skills:
+            description += '<p>Skills: ' + ', '.join(skills) + '</p>'
+        jobs.append(make_job(
+            site['platform'], j['id'], j['title'], f"https://app.outlier.ai/opportunities/{j['id']}",
+            location=location, employment_type='Contractor',
+            pay_max=rate, pay_currency='USD' if rate else '', pay_unit='hour' if rate else '',
+            description=description, posted_at=j.get('createdAt'),
+        ))
+    return jobs
+
+
+RWS_RATE = re.compile(r'Rate:\s*(?:up to\s*)?([\d.,]+)(?:\s*(?:-|–|to)\s*([\d.,]+))?\s*([A-Z]{3}|[$€£])?'
+                      r'\s*(?:/|per)\s*(hour|hr|task|item|minute|word)', re.I)
+CURRENCY_SIGNS = {'$': 'USD', '€': 'EUR', '£': 'GBP'}
+
+
+def parse_rws(data: list, site: dict) -> list[dict]:
+    """api.lever.co/v0/postings/rws (RWS TrainAI on Lever): public job-board API.
+
+    Every posting is a remote TrainAI role (131 on 13 Dec 2026). Lever has no salary field
+    here; the rate is written in the text ("Rate: 7 USD/hour"). The posting's country code
+    is where contributors must live, so it becomes "Remote (eligible: ...)".
+    """
+    jobs = []
+    for j in data if isinstance(data, list) else []:
+        if not isinstance(j, dict) or not j.get('id') or not j.get('text'):
+            continue
+        cats = j.get('categories') or {}
+        lists = ''.join(f"<h3>{l.get('text', '')}</h3>{l.get('content', '')}" for l in j.get('lists') or []
+                        if isinstance(l, dict))
+        description = (j.get('opening') or '') + (j.get('descriptionBody') or j.get('description') or '') \
+            + lists + (j.get('additional') or '')
+        plain = clean_text(description)
+        pay_min = pay_max = None
+        currency = unit = ''
+        m = RWS_RATE.search(plain)
+        if m:
+            unit = {'hr': 'hour', 'item': 'task'}.get(m.group(4).lower(), m.group(4).lower())
+            if unit in ('hour', 'task'):
+                pay_min = _number(m.group(1).replace(',', ''))
+                pay_max = _number(m.group(2).replace(',', '')) if m.group(2) else pay_min
+                sign = (m.group(3) or 'USD').upper()
+                currency = CURRENCY_SIGNS.get(sign, sign)
+            else:
+                unit = ''
+        country = COUNTRY_NAMES.get(str(j.get('country') or '').upper(), '')
+        title = re.sub(r'\s+', ' ', j['text']).strip()
+        pool = 'talent pool' in title.lower() or title.startswith('*')
+        location = f'Remote (eligible: {country})' if country and not pool else 'Remote'
+        jobs.append(make_job(
+            site['platform'], j['id'], title.lstrip('*').strip(), j.get('hostedUrl') or f"https://jobs.lever.co/rws/{j['id']}",
+            location=location, employment_type=cats.get('commitment', ''),
+            pay_min=pay_min, pay_max=pay_max, pay_currency=currency, pay_unit=unit,
+            description=description, posted_at=j.get('createdAt'),
+        ))
+    return jobs
+
 # Data uploaded from Abdul's browser (n8n "browser refresh"), by site name.
 UPLOAD_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'micro1': parse_micro1_upload,
@@ -672,6 +793,9 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'micro1': parse_micro1,
     'afterquery': parse_afterquery,
     'turing': parse_turing,
+    'babel': parse_babel,
+    'outlier': parse_outlier,
+    'rws': parse_rws,
     'generic': parse_generic,
 }
 

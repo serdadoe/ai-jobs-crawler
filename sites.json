@@ -137,6 +137,41 @@
       "daily_hour": 13
     },
     {
+      "name": "babel",
+      "group": 5,
+      "_note": "Babel Audio: the public tRPC call behind www.babel.audio/jobs returns every public job with its Markdown description in one request (54 on 13 Dec 2026). Pay is per hour of recorded audio. No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "babel",
+      "platform": "babel",
+      "url": "https://www.babel.audio/api/trpc/jobs.getPublicJobs?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22surface%22%3A%22jobs_list%22%7D%7D%7D"
+    },
+    {
+      "name": "outlier",
+      "group": 5,
+      "_note": "Outlier: the public list behind app.outlier.ai/opportunities (POST {}, no login) returns every open job with description, maximum hourly pay and allowed countries (24 on 13 Dec 2026). No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "outlier",
+      "platform": "outlier",
+      "method": "POST",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "payload": {},
+      "url": "https://app.outlier.ai/internal/experts/job-board/jobs"
+    },
+    {
+      "name": "rws",
+      "group": 5,
+      "_note": "RWS TrainAI on Lever (jobs.lever.co/rws): public Lever API, every posting is a remote TrainAI role (131 on 13 Dec 2026). The rate is in the text (\"Rate: 7 USD/hour\"); the posting country is where applicants must live. No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "rws",
+      "platform": "rws",
+      "url": "https://api.lever.co/v0/postings/rws?mode=json"
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,
