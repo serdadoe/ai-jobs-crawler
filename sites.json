@@ -202,6 +202,26 @@
       "url": "https://mindrift.ai/apply"
     },
     {
+      "name": "imerit",
+      "group": 2,
+      "_note": "iMerit Scholars (scholars.net/en/jobs): server-rendered list, 12 a page (27 roles on 14 Dec 2026); each role page gives dates, every eligible country, contract type and description. Pay is rarely stated. No referral link.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "imerit",
+      "platform": "imerit",
+      "url": "https://scholars.net/en/jobs"
+    },
+    {
+      "name": "innodata",
+      "group": 7,
+      "_note": "Innodata on Greenhouse (board innodatainc): contributor roles merged by title (the same role is posted per US state), staff roles left out (about 40 roles from 102 postings on 14 Dec 2026). Mostly US or Canada only. No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "innodata",
+      "platform": "innodata",
+      "url": "https://boards-api.greenhouse.io/v1/boards/innodatainc/jobs?content=true"
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,

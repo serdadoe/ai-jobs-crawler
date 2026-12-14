@@ -893,6 +893,72 @@ def telus_detail(job: dict, data: dict, site: dict) -> dict:
         description=description, posted_at=job['posted_at'],
     )
 
+US_STATES = {'alabama', 'alaska', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut', 'delaware', 'florida',
+             'georgia', 'hawaii', 'idaho', 'illinois', 'indiana', 'iowa', 'kansas', 'kentucky', 'louisiana', 'maine',
+             'maryland', 'massachusetts', 'michigan', 'minnesota', 'mississippi', 'missouri', 'montana', 'nebraska',
+             'nevada', 'new hampshire', 'new jersey', 'new mexico', 'new york', 'north carolina', 'north dakota', 'ohio',
+             'oklahoma', 'oregon', 'pennsylvania', 'rhode island', 'south carolina', 'south dakota', 'tennessee', 'texas',
+             'utah', 'vermont', 'virginia', 'washington', 'west virginia', 'wisconsin', 'wyoming', 'washington d.c',
+             'washington d.c.', 'district of columbia'}
+INNODATA_STAFF = re.compile(r'development|research|human resources|sales|marketing|finance', re.I)
+
+
+def innodata_country(place: str) -> str:
+    """'Remote - Indiana' -> 'United States', 'Remote - Canada' -> 'Canada'."""
+    p = re.sub(r'^(remote|hybrid|in office)\s*-\s*', '', place.strip(), flags=re.I).strip().rstrip('.')
+    last = p.split(',')[-1].strip().lower()
+    if p.lower() in US_STATES or last in US_STATES or p.lower() in ('united states', 'usa', 'us'):
+        return 'United States'
+    return p
+
+
+def parse_innodata(data: dict, site: dict) -> list[dict]:
+    """boards-api.greenhouse.io/v1/boards/innodatainc/jobs?content=true (Innodata on Greenhouse).
+
+    Innodata posts the same contributor role once per US state ("Generative AI Associate -
+    Flexible Hours" about 60 times on 14 Dec 2026), so postings are merged by title and their
+    places become the countries that can apply. Staff roles (research, product, sales,
+    recruiting, office or hybrid jobs, or a yearly salary) are left out: this site lists
+    contributor work. Pay is read from "The expected hourly salary range ... is $15 p/hour".
+    """
+    groups: dict[str, dict] = {}
+    for j in (data or {}).get('jobs') or []:
+        title = re.sub(r'\s+', ' ', j.get('title') or '').strip()
+        place = re.sub(r'\s+', ' ', (j.get('location') or {}).get('name') or '').strip()
+        depts = ' '.join(d.get('name', '') for d in j.get('departments') or [])
+        text = clean_text(html.unescape(j.get('content') or ''))
+        if not title or INNODATA_STAFF.search(depts) or re.match(r'(in office|hybrid)\b', place, re.I) \
+                or re.search(r'annually|per year|p/year|/year\b', text, re.I):
+            continue
+        g = groups.setdefault(title.lower(), {'job': j, 'title': title, 'places': [], 'text': text, 'ids': []})
+        country = innodata_country(place)
+        if country and country not in g['places']:
+            g['places'].append(country)
+        g['ids'].append(j.get('id'))
+    jobs = []
+    for g in groups.values():
+        j, text = g['job'], g['text']
+        m = re.search(r'salary range for this position is\s*(up to\s*)?\$\s?([\d.,]+)\s*(?:(?:-|\u2013|to)\s*\$?\s?([\d.,]+))?\s*'
+                      r'(USD|CAD)?\s*(?:p/hour|per hour|/hour|an hour)', text, re.I)
+        low = high = None
+        currency = unit = ''
+        if m:
+            low = None if m.group(1) else _number(m.group(2).replace(',', ''))
+            high = _number((m.group(3) or m.group(2)).replace(',', ''))
+            currency, unit = (m.group(4) or 'USD').upper(), 'hour'
+        places = g['places'] or ['United States']
+        location = 'Remote (eligible: ' + ', '.join(places) + ')'
+        description = j.get('content') or ''
+        if len(g['ids']) > 1:
+            description = html.unescape(description) + f'<p>Posted for {len(g["ids"])} locations; one listing shown here.</p>'
+        jobs.append(make_job(
+            site['platform'], j.get('id'), g['title'], j.get('absolute_url', ''),
+            location=location, employment_type='Contractor',
+            pay_min=low, pay_max=high, pay_currency=currency, pay_unit=unit,
+            description=description, posted_at=j.get('first_published') or j.get('updated_at'),
+        ))
+    return jobs
+
 # Data uploaded from Abdul's browser (n8n "browser refresh"), by site name.
 UPLOAD_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'micro1': parse_micro1_upload,
@@ -914,6 +980,7 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'rws': parse_rws,
     'remo': parse_remo,
     'telus': parse_telus,
+    'innodata': parse_innodata,
     'generic': parse_generic,
 }
 
