@@ -184,21 +184,12 @@
     {
       "name": "telus",
       "group": 3,
-      "_note": "TELUS Digital AI: the public list behind telusinternational.ai/opportunities (POST, 15 roles on 13 Dec 2026) gives pay and country; each role's public record adds the description. No referral link.",
+      "_note": "TELUS Digital AI: the public list behind telusinternational.ai/opportunities changes with the visitor's location (15 roles from the UK, 18-24 from GitHub on 13-14 Dec 2026), so crawler/telus.py also rechecks every TELUS role already on the site through its public record and keeps it while TELUS marks it active. No referral link.",
       "enabled": true,
-      "mode": "json",
-      "parser": "telus",
+      "mode": "custom",
       "platform": "telus",
-      "method": "POST",
-      "headers": {
-        "content-type": "application/json"
-      },
-      "payload": {
-        "page": 1,
-        "limit": 100
-      },
-      "url": "https://api.telusinternational.ai/apapi/v1/jobs-entry/list-job-posts",
-      "detail_url": "https://api.telusinternational.ai/apapi/v1/jobs-entry/job-posts/{source_id}/public"
+      "url": "https://www.telusinternational.ai/opportunities",
+      "runner": "telus"
     },
     {
       "name": "mindrift",
