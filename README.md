@@ -52,6 +52,13 @@ referral link; each job's own public record adds the description, pay and eligib
 countries) and its Greenhouse board. The site build drops a Greenhouse posting whose
 title matches a marketplace job, so the referral version is shown.
 
+iMerit (group 2, `crawler/imerit.py`) and Innodata (group 7) have no referral link. iMerit: the
+Scholars job board (scholars.net/en/jobs), list pages then each role page for dates, every eligible
+country and the description; pay is rarely stated. Innodata: its Greenhouse board, with the same
+role posted per US state merged into one, and staff roles (research, product, sales, office jobs,
+yearly salaries) left out. Pila8 was checked and skipped: its projects are written into the app
+code, with no job pages.
+
 Remo Experts (group 1), TELUS Digital AI (group 3) and Mindrift (group 4) have no referral
 link. Remo: one public request to rex.zone/get-open-opportunities (pay is free text; hourly
 figures are read, anything else stays as text). TELUS: the public list behind
