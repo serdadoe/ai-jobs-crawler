@@ -56,6 +56,8 @@ Remo Experts (group 1), TELUS Digital AI (group 3) and Mindrift (group 4) have n
 link. Remo: one public request to rex.zone/get-open-opportunities (pay is free text; hourly
 figures are read, anything else stays as text). TELUS: the public list behind
 telusinternational.ai/opportunities, then each role's public record for the description.
+That list changes with the visitor's location, so `crawler/telus.py` also rechecks every TELUS
+role already on the site and keeps it while its record says "active".
 Mindrift (`crawler/mindrift.py`): the open project cards on mindrift.ai/apply, each read from
 Toloka's Workable board for description and location; the Workable board itself repeats the
 same projects hundreds of times, so the cards are the list.
