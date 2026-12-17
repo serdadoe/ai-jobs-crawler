@@ -27,31 +27,76 @@ STOP_AFTER = 60   # calls in a row with nothing new
 PAUSE = 0.35      # seconds between calls
 PREFIX = re.compile(r'^\s*Expert Opportunity\s*[-–:]\s*', re.I)
 BRACKET = re.compile(r'\s*\(([^()]*\$[^()]*)\)\s*$')
+SUBTITLE = re.compile(r'^\s*\(?([^()]*\$[^()]*)\)?\s*$')
+BR = re.compile(r'<br\s*/?>', re.I)
+HEADING = re.compile(r'^#{1,6}\s+(.+?)\s*#*$')
+BOLD = re.compile(r'\*\*(.+?)\*\*')
+BULLETS = ('- ', '• ', '* ')
 HOURLY = re.compile(r'\$\s?([\d,]+(?:\.\d+)?)\s*(?:[–-]\s*\$?\s?([\d,]+(?:\.\d+)?))?\s*/\s*(?:hr|hour)\b', re.I)
 
 
 def _description(text: str) -> str:
-    """Begun's plain-text description (blank lines, "- " bullets) as simple HTML."""
+    """Begun's description as simple HTML. Up to Dec 2026 it was plain text (blank lines, "- " bullets);
+    by 17 Dec 2026 it also has <br> line breaks and Markdown (**bold**, ### headings)."""
+    text = BR.sub('\n\n', text or '')
     parts = []
-    for block in re.split(r'\n\s*\n', text or ''):
+    for block in re.split(r'\n\s*\n', text):
         lines = [l.strip() for l in block.strip().splitlines() if l.strip()]
         if not lines:
             continue
-        if all(l.startswith(('- ', '• ', '* ')) for l in lines):
-            parts.append('<ul>' + ''.join(f'<li>{html.escape(l[2:].strip())}</li>' for l in lines) + '</ul>')
-        elif len(lines) == 1 and len(lines[0]) < 60 and not lines[0].endswith(('.', ':', '!', '?')):
-            parts.append(f'<h3>{html.escape(lines[0])}</h3>')
-        else:
-            parts.append('<p>' + html.escape(' '.join(lines)) + '</p>')
+        if len(lines) == 1 and not HEADING.match(lines[0]) and len(lines[0]) < 60 \
+                and not lines[0].startswith(BULLETS) and '**' not in lines[0] and ':' not in lines[0] \
+                and not lines[0].endswith(('.', '!', '?')):
+            parts.append(f'<h3>{_inline(lines[0])}</h3>')
+            continue
+        para: list[str] = []
+        items: list[str] = []
+
+        def flush() -> None:
+            if para:
+                parts.append('<p>' + _inline(' '.join(para)) + '</p>')
+                para.clear()
+            if items:
+                parts.append('<ul>' + ''.join(f'<li>{_inline(i)}</li>' for i in items) + '</ul>')
+                items.clear()
+
+        for line in lines:
+            heading = HEADING.match(line)
+            if heading:
+                flush()
+                parts.append(f'<h3>{_inline(heading.group(1))}</h3>')
+            elif line.startswith(BULLETS):
+                if para:
+                    flush()
+                items.append(line[2:].strip())
+            else:
+                if items:
+                    flush()
+                para.append(line)
+        flush()
     return ''.join(parts)
+
+
+def _inline(text: str) -> str:
+    """Escaped text with Markdown **bold** as <strong>."""
+    return BOLD.sub(r'<strong>\1</strong>', html.escape(text))
+
+
+def _pay_text(o: dict) -> str:
+    """Pay in brackets: in public_subtitle by 17 Dec 2026, at the end of public_name/title before."""
+    found = SUBTITLE.match(str(o.get('public_subtitle') or ''))
+    for value in (o.get('public_name'), o.get('title')):
+        found = found or BRACKET.search(str(value or '').strip())
+    if found:
+        return found.group(1).strip()
+    return ''
 
 
 def to_job(o: dict, site: dict) -> dict | None:
     if not o.get('id') or not o.get('title') or not o.get('page_slug'):
         return None
     full = str(o.get('public_name') or o['title']).strip()
-    bracket = BRACKET.search(full)
-    pay_text = bracket.group(1).strip() if bracket else ''
+    pay_text = _pay_text(o)
     title = PREFIX.sub('', BRACKET.sub('', full)).strip() or full
     found = HOURLY.search(pay_text) or HOURLY.search(o.get('description') or '')
     low = float(found.group(1).replace(',', '')) if found else None
