@@ -153,4 +153,7 @@ feed (pollen.begun.com/agent/opportunities/featured, at most 5 per call: one fix
 random). The crawler calls it at a polite pace until 60 calls in a row bring nothing new
 (about 300 calls, 2-3 minutes, about 200 opportunities). It runs once a day, in group 5's first slot (04:17 UTC), since its opportunities carry no posting date. Because the list comes from random
 draws, Begun jobs close after 3 days unseen instead of 2. One referral link for every job.
+By 17 Dec 2026 the feed moved the pay bracket from `public_name` to `public_subtitle` and its
+descriptions gained `<br>` breaks and Markdown (`**bold**`, `###` headings); the parser reads both
+formats. The same day the pool fell to about 158 because Begun closed opportunities (their pages say Closed).
 
