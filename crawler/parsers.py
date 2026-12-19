@@ -1058,6 +1058,135 @@ def parse_sme(data: dict, site: dict) -> list[dict]:
         ))
     return jobs
 
+
+ONEFORMA_PAY = re.compile(r'(?:US\$|\$)\s*(\d[\d,]*(?:\.\d+)?)(?:\s*(?:USD)?\s*(?:-|\u2013|to)\s*(?:US\$|\$)?\s*(\d[\d,]*(?:\.\d+)?))?')
+ONEFORMA_UNITS = ((r'per audio hour', 'audio-hour'), (r'per hour|an hour|hourly', 'hour'),
+                  (r'upon completion|per session|completed .*session|one-time', 'one-time'),
+                  (r'for each|per (?:approved|accepted|task|email|message|asset)|per task', 'task'))
+
+
+def oneforma_pay(text: str) -> dict:
+    """'$9.20 USD per hour.' / 'Pay: US$0.20 to US$2.00 for each accepted text message' -> make_job pay fields.
+    A sentence without a figure ('Paid per hour, in USD.') is kept as pay_text."""
+    text = (text or '').strip()
+    if not text:
+        return {}
+    m = ONEFORMA_PAY.search(text)
+    if not m:
+        return {'pay_text': text[:200]}
+    low = rws_number(m.group(1))
+    high = rws_number(m.group(2)) if m.group(2) else low
+    unit = next((u for pattern, u in ONEFORMA_UNITS if re.search(pattern, text, re.I)), '')
+    return {'pay_min': low, 'pay_max': high, 'pay_currency': 'USD', 'pay_unit': unit,
+            'pay_text': '' if unit else text[:200]}
+
+
+def parse_oneforma(data: list, site: dict) -> list[dict]:
+    """www.oneforma.com/wp-json/wp/v2/job (WordPress "job" posts, the list behind oneforma.com/projects): public.
+
+    One call (per_page=100) returns every open project (30 on 19 Dec 2026) with its full text;
+    _embed=wp:term adds the names of its countries, languages and project type. Pay is a
+    sentence under "Compensation" or after "Pay:" in the text ("$9.20 USD per hour.",
+    "US$0.20 to US$2.00 for each accepted text message"); many say only "Paid per hour, in USD".
+    """
+    jobs = []
+    for j in data if isinstance(data, list) else []:
+        if not isinstance(j, dict) or not j.get('link') or not (j.get('title') or {}).get('rendered'):
+            continue
+        terms: dict[str, list[str]] = {}
+        for group in (j.get('_embedded') or {}).get('wp:term') or []:
+            for t in group or []:
+                if isinstance(t, dict) and t.get('name'):
+                    terms.setdefault(t.get('taxonomy', ''), []).append(html.unescape(str(t['name'])))
+        places = [c for c in terms.get('country', []) if c.lower() != 'remote']
+        location = f"Remote (eligible: {', '.join(dict.fromkeys(places))})" if places else 'Remote'
+        body = str((j.get('content') or {}).get('rendered') or '')
+        text = clean_text(body)
+        pay_line = re.search(r'(?:^|\n)Compensation\n+(.+)', text) or re.search(r'(?:^|\n)Pay:\s*(.+)', text)
+        pay = oneforma_pay(pay_line.group(1) if pay_line else '')
+        extra = []
+        apply = [a.get('language') for a in ((j.get('acf') or {}).get('apply_job') or []) if isinstance(a, dict) and a.get('language')]
+        if apply:
+            extra.append('<p>Open for: ' + html.escape(', '.join(dict.fromkeys(apply))) + '</p>')
+        kinds = terms.get('job_type', [])
+        if kinds:
+            extra.append('<p>Project type: ' + html.escape(', '.join(kinds)) + '</p>')
+        jobs.append(make_job(
+            site['platform'], j.get('id') or j.get('slug'), j['title']['rendered'], j['link'],
+            location=location, employment_type='Freelance', description=body + ''.join(extra),
+            posted_at=(str(j['date_gmt']) + 'Z') if j.get('date_gmt') else None, **pay,
+        ))
+    return jobs
+
+
+SOVRANO_CODES = {'US': 'United States', 'CA': 'Canada', 'UK': 'United Kingdom', 'AU': 'Australia', 'IE': 'Ireland',
+                 'EU': 'European Union', 'TR': 'Turkey', 'USA': 'United States', 'AUS': 'Australia'}
+
+
+def sovrano_location(j: dict) -> str:
+    """'Remote (US, CA, UK, AU, IE)' -> 'Remote (eligible: United States, Canada, ...)'. When the location
+    only counts countries ('18 approved countries'), the requirement 'Based in one of our approved
+    countries (Argentina, ...)' names them."""
+    raw = str(j.get('location') or 'Remote').strip()
+    where, _, inside = raw.partition('(')
+    where = where.strip() or 'Remote'
+    places = []
+    if inside and not re.search(r'\d', inside):
+        places = [SOVRANO_CODES.get(p.strip(), p.strip()) for p in re.split(r',', inside.rstrip(') ')) if p.strip()]
+    else:
+        for req in j.get('requirements') or []:
+            m = re.search(r'approved countries\s*\(([^)]*)\)', str(req))
+            if m:
+                places = [p.strip() for p in re.split(r',|\band\b', m.group(1)) if p.strip()]
+                break
+    return f"{where} (eligible: {', '.join(dict.fromkeys(places))})" if places else raw
+
+
+def parse_sovrano(data: dict, site: dict) -> list[dict]:
+    """Sovrano AI's public opportunity list (tRPC job.publicListPlatform, behind app.sovrano.ai/opportunities).
+
+    One GET with no input returns every listing (59 on 19 Dec 2026), closed ones too: only status
+    "published" is kept (38). Each has the full role text, pay range (USD or EUR, per hour), weekly
+    hours and the countries that can apply. There are no job pages: the link opens the list with that
+    job, app.sovrano.ai/opportunities?jobId=<id>.
+    """
+    items = ((data or {}).get('result') or {}).get('data') if isinstance(data, dict) else None
+    jobs = []
+    for j in items if isinstance(items, list) else []:
+        if not isinstance(j, dict) or not j.get('id') or not j.get('title') or j.get('status') != 'published':
+            continue
+        parts = [f"<p>{html.escape(str(j.get('description') or ''))}</p>"]
+        if j.get('aboutRole'):
+            parts.append(f"<h3>About the role</h3><p>{html.escape(str(j['aboutRole']))}</p>")
+        for label, field in (('What you will do', 'keyResponsibilities'), ('Requirements', 'requirements'),
+                             ('Ideal qualifications', 'idealQualifications'), ('Nice to have', 'niceToHave'),
+                             ('What success looks like', 'whatSuccessLooksLike')):
+            value = j.get(field)
+            items_ = value if isinstance(value, list) else str(value or '').split('\n')
+            items_ = [str(x).strip() for x in items_ if str(x).strip()]
+            if items_:
+                parts.append(f'<h3>{label}</h3><ul>' + ''.join(f'<li>{html.escape(x)}</li>' for x in items_) + '</ul>')
+        if j.get('skills'):
+            parts.append('<p>Skills: ' + html.escape(', '.join(str(s) for s in j['skills'])) + '</p>')
+        hours = j.get('weeklyHoursMin')
+        if hours:
+            parts.append(f'<p>At least {hours} hours a week.</p>')
+        if j.get('contractPaymentTerms'):
+            parts.append(f"<h3>Pay and contract</h3><p>{html.escape(str(j['contractPaymentTerms']))}</p>")
+        low, high = _number(j.get('salaryMin')), _number(j.get('salaryMax'))
+        paid = bool(low or high)
+        created = str(j.get('createdAt') or '')
+        jobs.append(make_job(
+            site['platform'], j['id'], j['title'], f"https://app.sovrano.ai/opportunities?jobId={j['id']}",
+            location=sovrano_location(j), employment_type=str(j.get('jobType') or ''),
+            pay_min=low, pay_max=high or low, pay_currency=(j.get('salaryCurrency') or '') if paid else '',
+            pay_unit=(j.get('salaryType') or '') if paid else '',
+            description=''.join(parts),
+            posted_at=created.replace(' ', 'T')[:19] + 'Z' if created else None,
+        ))
+    return jobs
+
+
 # Data uploaded from Abdul's browser (n8n "browser refresh"), by site name.
 UPLOAD_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'micro1': parse_micro1_upload,
@@ -1080,6 +1209,8 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'remo': parse_remo,
     'welo': parse_welo,
     'sme': parse_sme,
+    'oneforma': parse_oneforma,
+    'sovrano': parse_sovrano,
     'telus': parse_telus,
     'innodata': parse_innodata,
     'generic': parse_generic,
