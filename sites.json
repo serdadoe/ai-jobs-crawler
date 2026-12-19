@@ -271,6 +271,39 @@
       "pages": 6
     },
     {
+      "name": "appen",
+      "group": 4,
+      "_note": "Appen Experts (appenexperts.com, formerly CrowdGen / Appen Connect): Appen's crowd projects need a login and its Greenhouse board holds only staff roles, so crawler/appen.py lists the always-open expert pages (8 on 19 Dec 2026, rate up to $100-$160/hour). Open in every country except Kenya, Venezuela, Myanmar, Tanzania and Nigeria. No referral link.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "appen",
+      "platform": "appen",
+      "url": "https://appenexperts.com/"
+    },
+    {
+      "name": "oneforma",
+      "group": 6,
+      "_note": "OneForma (Pactera EDGE / Centific): the public WordPress list behind oneforma.com/projects (wp-json/wp/v2/job, 30 open projects on 19 Dec 2026) with full text, countries and languages; pay is read from the Compensation or Pay line when it gives a figure. No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "oneforma",
+      "platform": "oneforma",
+      "url": "https://www.oneforma.com/wp-json/wp/v2/job?per_page=100&_embed=wp:term&_fields=id,slug,link,title,content,date_gmt,acf,_links,_embedded"
+    },
+    {
+      "name": "sovrano",
+      "group": 7,
+      "_note": "Sovrano AI: the public tRPC list behind app.sovrano.ai/opportunities (job.publicListPlatform, 59 listings on 19 Dec 2026, 38 published; closed ones are dropped) with full text, pay range (USD or EUR per hour) and countries. Links open app.sovrano.ai/opportunities?jobId=<id>. The Campus Ambassador listing is left out. No referral link yet.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "sovrano",
+      "platform": "sovrano",
+      "url": "https://sovrano-hdfafqqtia-ew.a.run.app/trpc/sovrano/job.publicListPlatform",
+      "title_exclude": [
+        "campus ambassador"
+      ]
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,
