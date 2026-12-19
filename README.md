@@ -157,3 +157,19 @@ By 17 Dec 2026 the feed moved the pay bracket from `public_name` to `public_subt
 descriptions gained `<br>` breaks and Markdown (`**bold**`, `###` headings); the parser reads both
 formats. The same day the pool fell to about 158 because Begun closed opportunities (their pages say Closed).
 
+
+Added 19 Dec 2026, no referral links yet:
+
+- Terac (group 8): the list on terac.com/opportunities, then each opportunity page's schema.org
+  JobPosting (html mode, `page_parser: jobposting`). Many pages keep a `validThrough` in the past
+  while the list still shows them, so `keep_expired` trusts the list; a pay figure without a unit
+  is a one-time payment (`default_pay_unit`). The list mixes AI-training tasks with paid
+  interviews and surveys; Terac's own staff roles ("@ Terac") are left out.
+- rustLabs (group 1, `crawler/rustlabs.py`): no job board. The "Open Roles" cards on
+  experts.rustlabs.ai plus its six always-open field pages (/fields/<field>), the fields with the
+  site-wide pay of $20-100+ an hour.
+- Welo Data (group 2): Welo Global's Lever board `weloglobal` (`parse_welo`). Only the remote AI
+  teams (AI Trainers Network, data validation, annotation and collection, SMEs) are kept; the
+  translation, on-site lab and full-time office jobs on the same board are left out.
+- SME Careers by SuperAnnotate (group 3): the public list behind sme.careers/jobs, 100 a page
+  (`pages: 6`). No job pages or posted dates; each job links to its apply page.

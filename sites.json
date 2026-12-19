@@ -222,6 +222,55 @@
       "url": "https://boards-api.greenhouse.io/v1/boards/innodatainc/jobs?content=true"
     },
     {
+      "name": "terac",
+      "group": 8,
+      "_note": "Terac: terac.com/opportunities lists every open opportunity (53 on 19 Dec 2026: AI-training tasks, paid interviews and surveys, audio collection); each opportunity page carries a schema.org JobPosting with pay, posted date, end date and who can apply. robots.txt allows /opportunities. Many pages keep a validThrough in the past while the list still shows them, so 'keep_expired' trusts the list. A pay figure without a unit is a one-time payment (shown as '$141 one-time'). Terac's own staff roles ('@ Terac') are left out. No referral link.",
+      "enabled": true,
+      "mode": "html",
+      "page_parser": "jobposting",
+      "platform": "terac",
+      "url": "https://terac.com/opportunities",
+      "max_jobs": 300,
+      "link_pattern": "/opportunities/([A-Za-z0-9_-]{16})(?=[\"?/])",
+      "link_base": "https://terac.com/opportunities/",
+      "title_exclude": [
+        "@ terac"
+      ],
+      "keep_expired": true,
+      "default_pay_unit": "one-time"
+    },
+    {
+      "name": "rustlabs",
+      "group": 1,
+      "_note": "rustLabs (RustLabs AI), experts.rustlabs.ai: no job board. crawler/rustlabs.py lists the 'Open Roles' cards on the home page (1 on 19 Dec 2026) and the six always-open field pages (/fields/<field>, pay $20-100+/hour site-wide). No referral link yet.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "rustlabs",
+      "platform": "rustlabs",
+      "url": "https://experts.rustlabs.ai/"
+    },
+    {
+      "name": "welo",
+      "group": 2,
+      "_note": "Welo Data (Welocalize) on Lever (jobs.lever.co/weloglobal): public Lever API, 447 postings on 19 Dec 2026. parse_welo keeps the remote AI teams (AI Trainers Network, data validation/annotation/collection, SMEs; about 280) and leaves out translation, on-site labs and full-time office jobs. About half carry an hourly rate. No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "welo",
+      "platform": "welo",
+      "url": "https://api.lever.co/v0/postings/weloglobal?mode=json"
+    },
+    {
+      "name": "sme",
+      "group": 3,
+      "_note": "SME Careers by SuperAnnotate (sme.careers/jobs): the public list API, 100 a page at most (277 open on 19 Dec 2026), with description, pay range and eligible countries. 'pages' asks for up to 600; pages past the end are empty. No job pages or posted dates; links go to sme.careers/apply?jobId=<key>. No referral link yet.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "sme",
+      "platform": "sme",
+      "url": "https://api.sme.careers/v1/jobs/paginated/open?size=100",
+      "pages": 6
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,
