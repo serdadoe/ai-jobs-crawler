@@ -173,7 +173,7 @@ Added 19 Dec 2026, no referral links yet:
   translation, on-site lab and full-time office jobs on the same board are left out.
 - SME Careers by SuperAnnotate (group 3): the public list behind sme.careers/jobs, 100 a page
   (`pages: 6`). No job pages or posted dates; each job links to its apply page.
-- Appen (group 4, `crawler/appen.py`): Appen's crowd projects need a login (experts.appen.com;
+- Appen (group 4, `crawler/appen.py`, switched off for now): Appen's crowd projects need a login (experts.appen.com;
   the old connect.appen.com job list answers 503) and its Greenhouse board holds only staff roles.
   The public openings are the always-open expert pages on appenexperts.com (8: accounting, FP&A,
   healthcare administration, investment, legal, linguists, medical clinicians, software engineers),
