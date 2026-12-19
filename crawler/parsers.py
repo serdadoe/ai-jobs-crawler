@@ -524,7 +524,9 @@ def _names(value: Any) -> list[str]:
 def parse_job_posting(posting: dict, url: str, site: dict) -> dict | None:
     """One schema.org JobPosting -> make_job(). None when the posting says it has expired."""
     valid_through = posting.get('validThrough')
-    if valid_through:
+    # sites.json "keep_expired": the site's own list is the judge of what is open (Terac keeps
+    # listing opportunities after their JobPosting's validThrough has passed).
+    if valid_through and not site.get('keep_expired'):
         try:
             ends = datetime.fromisoformat(str(valid_through).replace('Z', '+00:00'))
             if ends.tzinfo is None:
@@ -555,6 +557,9 @@ def parse_job_posting(posting: dict, url: str, site: dict) -> dict | None:
         pay_min = _number(value.get('minValue', value.get('value')))
         pay_max = _number(value.get('maxValue')) or pay_min
         unit = SCHEMA_PAY_UNITS.get(str(value.get('unitText', '')).upper(), str(value.get('unitText', '')).lower())
+        # sites.json "default_pay_unit": what a pay figure without unitText means (Terac: a one-time payment).
+        if not unit and pay_min:
+            unit = site.get('default_pay_unit', '')
     elif value is not None:
         pay_min = pay_max = _number(value)
 
@@ -959,6 +964,100 @@ def parse_innodata(data: dict, site: dict) -> list[dict]:
         ))
     return jobs
 
+
+# ---------- Welo Data (Lever board weloglobal) ----------
+
+# Welo Global's Lever board mixes Welo Data's AI work with Welocalize's translation, testing and
+# office jobs. These teams are the AI-training ones.
+WELO_TEAMS = {'AI Service General Application', 'Data Validation', 'Data Annotation', 'Data Collection',
+              'Subject Matter Expert', 'AI Operations'}
+LEVER_PAY_UNITS = {'per-hour-wage': 'hour', 'per-year-salary': 'year', 'per-month-salary': 'month',
+                   'per-week-wage': 'week', 'per-day-wage': 'day', 'one-time': 'one-time'}
+
+
+def parse_welo(data: list, site: dict) -> list[dict]:
+    """api.lever.co/v0/postings/weloglobal: Welo Data's AI roles on the Welo Global Lever board.
+
+    Kept: postings in WELO_TEAMS that are remote and not full-time staff jobs (about 280 of 447
+    on 19 Dec 2026; most are "AI Trainers Network - <language>"). Left out: on-site annotation
+    labs in the US and full-time office roles. About half carry an hourly rate in salaryRange.
+    The posting country is where applicants must live.
+    """
+    jobs = []
+    for j in data if isinstance(data, list) else []:
+        if not isinstance(j, dict) or not j.get('id') or not j.get('text'):
+            continue
+        cats = j.get('categories') or {}
+        commitment = str(cats.get('commitment') or '')
+        if cats.get('team') not in WELO_TEAMS or j.get('workplaceType') == 'onsite' \
+                or re.match(r'full[ -]?time$', commitment.strip(), re.I):
+            continue
+        lists = ''.join(f"<h3>{l.get('text', '')}</h3>{l.get('content', '')}" for l in j.get('lists') or []
+                        if isinstance(l, dict))
+        description = (j.get('opening') or '') + (j.get('descriptionBody') or j.get('description') or '') \
+            + lists + (j.get('additional') or '')
+        salary = j.get('salaryRange') or {}
+        unit = LEVER_PAY_UNITS.get(str(salary.get('interval') or ''), '')
+        country = COUNTRY_NAMES.get(str(j.get('country') or '').upper(), '')
+        place = str(cats.get('location') or '')
+        anywhere = 'worldwide' in place.lower()
+        location = f'Remote (eligible: {country})' if country and not anywhere else 'Remote'
+        title = re.sub(r'\s+', ' ', j['text']).strip().lstrip('*').strip()
+        jobs.append(make_job(
+            site['platform'], j['id'], title, j.get('hostedUrl') or f"https://jobs.lever.co/weloglobal/{j['id']}",
+            location=location, employment_type=commitment or 'Freelance',
+            pay_min=_number(salary.get('min')) if unit else None,
+            pay_max=_number(salary.get('max')) if unit else None,
+            pay_currency=(salary.get('currency') or '') if unit else '', pay_unit=unit,
+            description=description, posted_at=j.get('createdAt'),
+        ))
+    return jobs
+
+
+# ---------- SME Careers (SuperAnnotate) ----------
+
+SME_PAY_UNITS = {'hourly': 'hour', 'monthly': 'month', 'yearly': 'year', 'per_task': 'task'}
+
+
+def parse_sme(data: dict, site: dict) -> list[dict]:
+    """api.sme.careers/v1/jobs/paginated/open (the list behind sme.careers/jobs): public, no login.
+
+    100 jobs a page at most (277 open on 19 Dec 2026, so sites.json asks for several pages; a page
+    past the end comes back empty). Each job has its description, responsibilities,
+    requirements, pay range and the countries that can apply. There are no job pages and no
+    posted date: the link is the job's apply page, sme.careers/apply?jobId=<externalKey>.
+    """
+    jobs = []
+    for j in (data or {}).get('data') or []:
+        if not isinstance(j, dict) or not j.get('title') or not (j.get('externalKey') or j.get('jobPostingId')):
+            continue
+        key = j.get('externalKey') or j['jobPostingId']
+        places = [str(c.get('name') or c.get('countryCode')) for c in j.get('countries') or []
+                  if isinstance(c, dict) and (c.get('name') or c.get('countryCode'))]
+        places = [p.replace('The United States', 'United States') for p in places]
+        mode = str(j.get('workLocation') or 'remote')
+        where = 'Remote' if mode == 'remote' else mode.replace('_', ' ').title()
+        location = f"{where} (eligible: {', '.join(places)})" if places else where
+        parts = [f"<p>{html.escape(str(j.get('description') or ''))}</p>"]
+        for label, field in (('Responsibilities', 'responsibilities'), ('Requirements', 'requirements')):
+            items = [str(x) for x in j.get(field) or [] if x]
+            if items:
+                parts.append(f'<h3>{label}</h3><ul>' + ''.join(f'<li>{html.escape(x)}</li>' for x in items) + '</ul>')
+        skills = [str(s.get('name')) for s in j.get('skills') or [] if isinstance(s, dict) and s.get('name')]
+        if skills:
+            parts.append('<p>Skills: ' + html.escape(', '.join(skills)) + '</p>')
+        unit = SME_PAY_UNITS.get(str(j.get('payUnit') or ''), '')
+        low, high = _number(j.get('rateMin')), _number(j.get('rateMax'))
+        jobs.append(make_job(
+            site['platform'], key, j['title'], f'https://sme.careers/apply?jobId={key}',
+            location=location,
+            employment_type=str(j.get('employmentType') or '').replace('_', ' ').title(),
+            pay_min=low, pay_max=high, pay_currency=(j.get('currencyCode') or '') if (low or high) else '',
+            pay_unit=unit if (low or high) else '',
+            description=''.join(parts),
+        ))
+    return jobs
+
 # Data uploaded from Abdul's browser (n8n "browser refresh"), by site name.
 UPLOAD_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'micro1': parse_micro1_upload,
@@ -979,6 +1078,8 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'outlier': parse_outlier,
     'rws': parse_rws,
     'remo': parse_remo,
+    'welo': parse_welo,
+    'sme': parse_sme,
     'telus': parse_telus,
     'innodata': parse_innodata,
     'generic': parse_generic,
@@ -1104,6 +1205,7 @@ def parse_handshake_page(page: str, url: str, site: dict) -> dict | None:
 PAGE_PARSERS: dict[str, Callable[[str, str, dict], dict | None]] = {
     'dataannotation': parse_dataannotation_page,
     'handshake': parse_handshake_page,
+    'jobposting': parse_jobposting_page,
 }
 
 # JSON sites whose list lacks details: one extra request per job (sites.json "detail_url").
