@@ -104,8 +104,10 @@ jobs:
           N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
           N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
 
-      - name: Keep the results for 7 days (for debugging)
-        if: always() && steps.sites.outputs.any == 'true'
+      # Anyone signed in to GitHub can download this file, so a normal crawl doesn't attach it:
+      # it would show new jobs before the website does.
+      - name: Keep the results of a test run for 7 days
+        if: always() && steps.sites.outputs.any == 'true' && inputs.dry_run == 'yes'
         uses: actions/upload-artifact@v6
         with:
           name: jobs-${{ github.run_id }}
