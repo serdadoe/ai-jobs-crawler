@@ -88,12 +88,11 @@ async def crawl(site: dict, stat: dict) -> list[dict]:
             await asyncio.sleep(0.3)
             try:
                 resp = await client.get(f'{BASE}/fields/{field}')
+                info = read_field(field, resp.text) if resp.status_code == 200 else None
             except httpx.HTTPError:
-                continue
-            if resp.status_code != 200:
-                continue
-            info = read_field(field, resp.text)
-            if not info:
+                info = None
+            if not info:  # leave it out, the saved copy stays
+                stat['errors'] += 1
                 continue
             fields += 1
             jobs.append(make_job(

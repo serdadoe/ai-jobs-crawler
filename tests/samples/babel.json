@@ -1,0 +1,29 @@
+[
+ {
+  "result": {
+   "data": {
+    "json": [
+     {
+      "shortName": "japanese_conversation_partner",
+      "title": "Japanese Conversation Partner (AI Training) - 日本語グループ会話の収録（AI学習用)",
+      "description": "lance position.\n\n## Compensation\n\n- US$12.25 per hour of recorded audio in Japan\n- US$17.50 per hour of recorded audio in the United States, Canada and the EU, ",
+      "isPublic": true,
+      "payRate": "12.25",
+      "payRateRange": null,
+      "project": {
+       "applicationType": "audio",
+       "languageName": "Japanese",
+       "productKind": "conference",
+       "payRateInCentsPerHour": 1750,
+       "allowedCountries": null,
+       "allowedLocales": [
+        "JP"
+       ]
+      },
+      "createdAt": "2026-12-18 17:52:02.23955"
+     }
+    ]
+   }
+  }
+ }
+]

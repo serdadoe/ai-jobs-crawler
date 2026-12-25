@@ -1,0 +1,29 @@
+{
+ "jobs": [
+  {
+   "id": 124953,
+   "title": "Android Personal Account Rater",
+   "description": "<p>About Turing :</p><p>Based in San Francisco, California, Turing is the world's leading research</p>",
+   "paymentModel": "hourly",
+   "maxHourlyRate": 15,
+   "maxTaskRate": null,
+   "places": [
+    "India",
+    "Pakistan",
+    "Egypt",
+    "Brazil",
+    "Colombia",
+    "Ghana"
+   ],
+   "locationType": "remote",
+   "skills": [
+    {
+     "skillId": 2261,
+     "skillName": "English(US)"
+    }
+   ],
+   "engagementType": "contract",
+   "createdDate": "2026-12-22 14:46:48"
+  }
+ ]
+}

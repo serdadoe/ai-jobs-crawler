@@ -1,0 +1,27 @@
+[
+ {
+  "url": "https://jobs.micro1.ai/post/363c7c09-6789-45a5-b902-fa20fdad54ad",
+  "posting": {"@type": "JobPosting", "title": "Software Engineer, Mobile App", "description": "<p>Build and maintain our mobile applications.</p>", "jobLocationType": "TELECOMMUTE", "employmentType": "FULL_TIME", "datePosted": "2026-12-01"},
+  "record": {"job_status": "open", "ideal_hourly_rate": {"max": 8, "min": 7}, "ideal_yearly_compensation": {"max": 350000, "min": 220000}, "ideal_monthly_salary_min": null, "ideal_monthly_salary_max": null}
+ },
+ {
+  "url": "https://jobs.micro1.ai/post/0a2543d7-c42c-4ea8-a0cf-dec9e9e2b1ad",
+  "posting": {"@type": "JobPosting", "title": "Strategic Project Lead, U.S. Government", "description": "<p>Lead projects.</p>", "jobLocationType": "TELECOMMUTE", "employmentType": "FULL_TIME", "datePosted": "2026-12-01"},
+  "record": {"job_status": "open", "ideal_hourly_rate": {"max": 90, "min": 80}, "ideal_yearly_compensation": {"max": 500000, "min": 350000}, "ideal_monthly_salary_min": "3000.00", "ideal_monthly_salary_max": "10000.00"}
+ },
+ {
+  "url": "https://jobs.micro1.ai/post/06a50705-f4e9-4e6f-9ac6-7d5dddac74f4",
+  "posting": {"@type": "JobPosting", "title": "Aircraft and Naval Platform SME", "description": "<p>Drone, avionics, submarine.</p>", "jobLocationType": "TELECOMMUTE", "employmentType": "CONTRACTOR", "datePosted": "2026-12-01"},
+  "record": {"job_status": "open", "ideal_hourly_rate": {"max": 250, "min": 80}, "ideal_yearly_compensation": null, "ideal_monthly_salary_min": null, "ideal_monthly_salary_max": null}
+ },
+ {
+  "url": "https://jobs.micro1.ai/post/example-monthly",
+  "posting": {"@type": "JobPosting", "title": "Monthly example", "description": "<p>Monthly.</p>", "jobLocationType": "TELECOMMUTE", "employmentType": "FULL_TIME", "datePosted": "2026-12-01"},
+  "record": {"job_status": "open", "ideal_hourly_rate": null, "ideal_yearly_compensation": null, "ideal_monthly_salary_min": "8000.00", "ideal_monthly_salary_max": "12000.00"}
+ },
+ {
+  "url": "https://jobs.micro1.ai/post/example-closed",
+  "posting": {"@type": "JobPosting", "title": "Closed example", "description": "<p>Closed.</p>", "jobLocationType": "TELECOMMUTE", "datePosted": "2026-12-01"},
+  "record": {"job_status": "closed", "ideal_hourly_rate": {"max": 20, "min": 10}}
+ }
+]

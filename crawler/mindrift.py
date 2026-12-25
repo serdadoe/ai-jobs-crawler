@@ -75,20 +75,20 @@ async def crawl(site: dict, stat: dict) -> list[dict]:
         stat['roles'] = len(cards)
         jobs = []
         for card in cards:
-            d = {}
+            await asyncio.sleep(0.3)
             try:
                 resp = await client.get(DETAIL.format(code=card['code']))
-                if resp.status_code == 200:
-                    d = resp.json()
-            except (httpx.HTTPError, ValueError):
-                d = {}
-            await asyncio.sleep(0.3)
+                resp.raise_for_status()
+                d = resp.json()
+            except (httpx.HTTPError, ValueError):  # no details: leave it out, the saved copy stays
+                stat['errors'] += 1
+                continue
             description = ''.join(d.get(k) or '' for k in ('description', 'requirements', 'benefits'))
             if card.get('pay'):
                 description += f"<p>Pay shown on mindrift.ai: {html.escape(card['pay'])}</p>"
             jobs.append(make_job(
                 site['platform'], card['code'], card['title'] or d.get('title', ''), POSTING.format(code=card['code']),
-                location=place(d) if d else 'Remote', employment_type='Freelance',
+                location=place(d), employment_type='Freelance',
                 description=description, posted_at=d.get('published'),
                 **card_pay(card.get('pay', '')),
             ))

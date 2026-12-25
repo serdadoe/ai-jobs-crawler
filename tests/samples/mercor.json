@@ -1,0 +1,34 @@
+{
+ "listings": [
+  {
+   "listingId": "list_AAABnOP9NgGZSJmIf4dF5rx2",
+   "title": "Customer Success Engineer (India)",
+   "status": "active",
+   "location": "Remote",
+   "eligibleLocation": [],
+   "payRateFrequency": "yearly",
+   "rateMin": 30000.0,
+   "rateMax": 45000.0,
+   "commitment": "full-time",
+   "description": "lectively earn over $2 million a day.\n\nMercor is creating a new category of work where expertise powers AI advancement. Achieving this requires an ambitious, fa",
+   "postedAt": "2026-03-12T21:39:08",
+   "isPrivate": false
+  },
+  {
+   "listingId": "list_AAABoBt9Gyyhs3BhJitBYYIf",
+   "title": "Business & Sales Operations Domain Expert",
+   "status": "active",
+   "location": "Bay Area, CA",
+   "eligibleLocation": [
+    "USA"
+   ],
+   "payRateFrequency": "hourly",
+   "rateMin": 60.0,
+   "rateMax": 100.0,
+   "commitment": "full-time",
+   "description": "**Join a leading AI lab's cutting-edge GenAI team to be at the core of the AI revolution, ",
+   "postedAt": "2026-08-19T19:26:18",
+   "isPrivate": false
+  }
+ ]
+}

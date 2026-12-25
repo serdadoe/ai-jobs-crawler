@@ -1,0 +1,50 @@
+{
+ "result": {
+  "data": [
+   {
+    "id": "c6bd20b6-39ef-4f59-b59b-020f67e465a2",
+    "title": "Civil Engineering Expert, AI Trainer",
+    "status": "published",
+    "description": " model falls short. $40 to $125 USD an hour, at least 10 hours a week, as an independent contractor. For practicing civil engineers in the US, UK, Ireland, Cana",
+    "requirements": [
+     "Based in the United States, United Kingdom, Ireland, Canada, or Australia",
+     "Degree in civil engineering or a closely related field, completed or in progress",
+     "Available at least 10 hours per week",
+     "PayPal account for payment",
+     "Willing to work without LLM assistance where the project does not permit it",
+     "Use one email address to sign up, take the assessment, and get paid"
+    ],
+    "location": "Remote (US, CA, UK, AU, IE)",
+    "jobType": "Part-time",
+    "domain": "Other Engineering",
+    "skills": [
+     "Structural analysis",
+     "Geotechnical engineering",
+     "Transportation engineering",
+     "Hydrology and drainage",
+     "Construction management",
+     "Rubric writing"
+    ],
+    "educationLevel": [
+     "Bachelors",
+     "Masters",
+     "Professional Degree",
+     "PhD"
+    ],
+    "salaryMin": 40,
+    "salaryMax": 125,
+    "salaryCurrency": "USD",
+    "salaryType": "hour",
+    "weeklyHoursMin": 10,
+    "weeklyHoursMax": null,
+    "aboutRole": "Frontier models can recite civil engineering codes and textbooks and still stumble when as",
+    "keyResponsibilities": "Turn problems from your own work into realistic tasks, with a clear brief and the supporti",
+    "idealQualifications": "2+ years of industry experience in civil engineering, in any specialty (structural, geotec",
+    "niceToHave": "PE licensure or chartered status (welcome, not required)\nHave used Claude or ChatGPT in professional work\nPrior work on an AI training or data platform",
+    "whatSuccessLooksLike": "You clear the skills assessment on your own work, with no AI assistance\nYour tasks come fr",
+    "contractPaymentTerms": "$40 to $125 USD an hour. The rate varies with your expertise, education, and experience. Minimum 10 hours a week with no weekly maximum; ful",
+    "createdAt": "2026-12-19 10:09:45.288649+00"
+   }
+  ]
+ }
+}

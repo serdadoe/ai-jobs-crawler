@@ -24,7 +24,7 @@ JOB = BASE + '/en/jobs/{id}'
 HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
            'Accept': 'text/html'}
 MAX_PAGES = 20
-DATES = re.compile(r'^([A-Z][a-z]+ \d{1,2}, \d{4})\s*-\s*([A-Z][a-z]+ \d{1,2}, \d{4})$')
+DATES = re.compile(r'^([A-Z][a-z]+ \d{1,2}, \d{4})(?:\s*-\s*([A-Z][a-z]+ \d{1,2}, \d{4}))?$')
 HOURLY = re.compile(r'\$\s?(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\$?\s?(\d+(?:\.\d+)?))?\s*(?:USD\s*)?(?:/|per)\s*(?:hour|hr)\b', re.I)
 
 
@@ -58,27 +58,26 @@ def read_job(job_id: str, page: str, site: dict) -> dict | None:
         except ValueError:
             posted = None
         i += 1
-    chip = lines[i] if i < len(lines) else ''
+    places = lines[i] if i < len(lines) else ''
     i += 1
+    if places.startswith('Eligible countries'):  # many countries: a cut-off list here, the full one below
+        i += 1
     kind = lines[i] if i < len(lines) and re.search(r'contract|employ|freelance|part|full', lines[i], re.I) else ''
     if kind:
         i += 1
     workplace = lines[i] if i < len(lines) and lines[i] in ('Remote', 'Hybrid', 'On-site', 'Onsite') else 'Remote'
     if lines[i:i + 1] == [workplace]:
         i += 1
-    places = chip
-    if i < len(lines) and lines[i].startswith('Eligible countries'):
-        j = next((k for k in range(i, min(i + 5, len(lines))) if lines[k].startswith('You can apply if')), None)
-        if j is not None and j + 1 < len(lines):
-            places = lines[j + 1]
-            i = j + 2
+    if i + 1 < len(lines) and lines[i].startswith('You can apply if'):
+        places = lines[i + 1]
+        i += 2
     end = next((k for k in range(i, len(lines)) if lines[k] == 'Frequently asked questions'), len(lines))
     body = lines[i:end]
     if not title or not body:
         return None
     description = '\n'.join(body)
     if m:
-        description += f'\nProject dates: {m.group(1)} to {m.group(2)}.'
+        description += f'\nProject dates: {m.group(1)}' + (f' to {m.group(2)}.' if m.group(2) else '.')
     pay = HOURLY.search(description)
     low = _number(pay.group(1)) if pay else None
     high = _number(pay.group(2)) if pay and pay.group(2) else low
@@ -106,14 +105,17 @@ async def crawl(site: dict, stat: dict) -> list[dict]:
         stat['listed'] = len(ids)
         jobs = []
         for job_id in ids:
+            job = None
             try:
                 r = await client.get(JOB.format(id=job_id))
                 if r.status_code == 200:
                     job = read_job(job_id, r.text, site)
-                    if job:
-                        jobs.append(job)
             except httpx.HTTPError:
                 pass
+            if job:
+                jobs.append(job)
+            else:
+                stat['errors'] += 1
             await asyncio.sleep(0.4)
         stat['roles'] = len(jobs)
         return jobs

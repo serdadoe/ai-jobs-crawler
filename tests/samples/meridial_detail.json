@@ -1,0 +1,44 @@
+{
+ "id": "oppo_invi_3NfgKZbP5nUEuqYBtvcwLq",
+ "name": "Native Korean Transcription Expert",
+ "description": "<p>We’re looking for native Korean speakers based in South Korea to review and correct pre-se</p>",
+ "payRateMin": "20.00",
+ "payRateMax": "20.00",
+ "postedAt": "2026-12-04T15:45:12.150249+00:00",
+ "requirementSets": [
+  {
+   "id": "ereq_invi_6EogogFVfYDQhvjawWMtWU",
+   "name": "Native Korean Force Alignment Expert",
+   "educationRequirementLabel": null,
+   "locationRequirementLabel": "KR only",
+   "acknowledgements": [
+    "I confirm that I have audio equipment that lets me hear the recordings clearly and a dedic"
+   ],
+   "requiredVerifications": [
+    {
+     "assessmentId": "asse_invi_6T7P8CyiaLmVRyY5x5jesD",
+     "assessmentName": "Korean Transcription Assessment [Pickle]",
+     "durationMinutes": 30
+    },
+    {
+     "assessmentId": "asse_invi_DvmSRost98zJWWTCzxaXK6",
+     "assessmentName": "Comprehensive: Korean (ko) - General",
+     "durationMinutes": 60
+    }
+   ]
+  }
+ ],
+ "payRates": [
+  {
+   "role": "trainer",
+   "label": null,
+   "generalist": "0",
+   "advanced": "20.00",
+   "expert": "0",
+   "rateUnit": "hourly"
+  }
+ ],
+ "supportedCountryCodes": [
+  "KR"
+ ]
+}

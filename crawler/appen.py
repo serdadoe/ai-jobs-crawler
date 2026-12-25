@@ -105,12 +105,11 @@ async def crawl(site: dict, stat: dict) -> list[dict]:
             await asyncio.sleep(0.3)
             try:
                 resp = await client.get(f'{BASE}/{slug}/')
+                info = read_expert(slug, resp.text) if resp.status_code == 200 else None
             except httpx.HTTPError:
-                continue
-            if resp.status_code != 200:
-                continue
-            info = read_expert(slug, resp.text)
-            if not info:
+                info = None
+            if not info:  # leave it out, the saved copy stays
+                stat['errors'] += 1
                 continue
             blocked = js_list(resp.text, 'BLOCK') or blocked
             description = info['description']

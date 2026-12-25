@@ -111,6 +111,7 @@ The `site/` folder and `crawler/build_site.py` here are the old copy and are no 
 ```bash
 python -m crawler.main --site mercor --dry-run                 # test one site
 python -m crawler.main                                         # crawl all enabled sites and send to n8n
+python -m unittest discover tests                              # check the parsers against saved sample pages
 ```
 
 ## Browser refresh (micro1, AfterQuery, Turing links)

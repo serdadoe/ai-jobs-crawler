@@ -157,7 +157,9 @@ def parse_ashby(data: dict, site: dict) -> list[dict]:
 
 # ---------- platform parsers (a platform's own public JSON) ----------
 
-MERCOR_PAY_UNITS = {'hourly': 'hour', 'per-task': 'task', 'one-time': 'one-time'}
+# Pay is never converted: a yearly figure is sent as a yearly figure.
+PAY_PERIODS = {'hourly': 'hour', 'daily': 'day', 'weekly': 'week', 'monthly': 'month', 'yearly': 'year'}
+MERCOR_PAY_UNITS = {**PAY_PERIODS, 'per-task': 'task', 'one-time': 'one-time'}
 
 
 def parse_mercor(data: dict, site: dict) -> list[dict]:
@@ -184,7 +186,7 @@ def parse_mercor(data: dict, site: dict) -> list[dict]:
     return jobs
 
 
-MERIDIAL_PAY_UNITS = {'hourly': 'hour', 'per_task': 'task', 'per-task': 'task', 'unit': 'unit'}
+MERIDIAL_PAY_UNITS = {**PAY_PERIODS, 'per_task': 'task', 'per-task': 'task', 'unit': 'unit'}
 # The marketplace's default country list (146 countries in Dec 2026) is on most jobs, like
 # micro1's; only a shorter list is a real limit.
 MERIDIAL_OPEN_LIST = 100
@@ -295,6 +297,24 @@ def meridial_marketplace_detail(job: dict, data: dict, site: dict) -> dict:
     )
 
 
+def micro1_pay(record: dict) -> tuple[float | None, float | None, str]:
+    """The pay micro1's own page shows: the yearly range when there is one, else hourly, else monthly.
+
+    A job with a yearly range often carries an hourly one too ($7-8 beside $220K-350K a year);
+    the page never shows that figure (checked on 25 Dec 2026)."""
+    def span(value: Any) -> tuple[float | None, float | None]:
+        if isinstance(value, dict):
+            return _number(value.get('min')), _number(value.get('max'))
+        return _number(value), None
+
+    monthly = {'min': record.get('ideal_monthly_salary_min'), 'max': record.get('ideal_monthly_salary_max')}
+    for value, unit in ((record.get('ideal_yearly_compensation'), 'year'), (record.get('ideal_hourly_rate'), 'hour'), (monthly, 'month')):
+        low, high = span(value)
+        if low or high:
+            return low, high or low, unit
+    return None, None, ''
+
+
 def parse_micro1(data: dict, site: dict) -> list[dict]:
     """prod-api.micro1.ai/api/v1/job/portal (POST, action get_all_jobs): what www.micro1.ai/experts/opportunities shows.
 
@@ -306,15 +326,7 @@ def parse_micro1(data: dict, site: dict) -> list[dict]:
         job_id = j.get('job_id')
         if not job_id:
             continue
-        hourly = j.get('ideal_hourly_rate') or {}
-        pay_min = pay_max = None
-        unit = ''
-        if isinstance(hourly, dict) and (hourly.get('min') or hourly.get('max')):
-            pay_min, pay_max, unit = _number(hourly.get('min')), _number(hourly.get('max')), 'hour'
-        elif j.get('ideal_monthly_salary_min') or j.get('ideal_monthly_salary_max'):
-            pay_min, pay_max, unit = _number(j.get('ideal_monthly_salary_min')), _number(j.get('ideal_monthly_salary_max')), 'month'
-        elif j.get('ideal_yearly_compensation'):
-            pay_min, unit = _number(j.get('ideal_yearly_compensation')), 'year'
+        pay_min, pay_max, unit = micro1_pay(j)
         skills = j.get('skills') or []
         if isinstance(skills, str):
             skills = [skills]
@@ -322,7 +334,7 @@ def parse_micro1(data: dict, site: dict) -> list[dict]:
             site['platform'], job_id, j.get('job_name', ''), f'https://jobs.micro1.ai/post/{job_id}',
             location='Remote',
             employment_type=str(j.get('engagement_type') or 'Contract').replace('-', ' ').title(),
-            pay_min=pay_min, pay_max=pay_max or pay_min, pay_currency='USD' if pay_min else '', pay_unit=unit,
+            pay_min=pay_min, pay_max=pay_max, pay_currency='USD' if unit else '', pay_unit=unit,
             description=('Required skills: ' + ', '.join(str(x) for x in skills)) if skills else '',
             posted_at=(j.get('date_posted') or '').replace(' ', 'T') + ('Z' if j.get('date_posted') else '') or None,
         ))
@@ -605,16 +617,8 @@ def micro1_extras(flight: str) -> dict | None:
 def micro1_record_extras(record: Any) -> dict | None:
     if not isinstance(record, dict):
         return None
-    hourly = record.get('ideal_hourly_rate') or {}
-    extras = {'status': str(record.get('job_status') or '').lower()}
-    if isinstance(hourly, dict) and (hourly.get('min') or hourly.get('max')):
-        extras.update(pay_min=_number(hourly.get('min')), pay_max=_number(hourly.get('max')), pay_unit='hour')
-    elif record.get('ideal_monthly_salary_min') or record.get('ideal_monthly_salary_max'):
-        extras.update(pay_min=_number(record.get('ideal_monthly_salary_min')),
-                      pay_max=_number(record.get('ideal_monthly_salary_max')), pay_unit='month')
-    elif record.get('ideal_yearly_compensation'):
-        extras.update(pay_min=_number(record.get('ideal_yearly_compensation')), pay_unit='year')
-    return extras
+    pay_min, pay_max, unit = micro1_pay(record)
+    return {'status': str(record.get('job_status') or '').lower(), 'pay_min': pay_min, 'pay_max': pay_max, 'pay_unit': unit}
 
 
 PAGE_EXTRAS: dict[str, Callable[[str], dict | None]] = {'micro1': micro1_extras}
@@ -641,7 +645,7 @@ def apply_extras(job: dict | None, extras: dict | None) -> dict | None:
             return None
         if extras.get('pay_min') or extras.get('pay_max'):
             job['pay_min'] = extras.get('pay_min')
-            job['pay_max'] = extras.get('pay_max') or extras.get('pay_min')
+            job['pay_max'] = extras.get('pay_max')
             job['pay_unit'] = extras['pay_unit']
             job['pay_currency'] = job['pay_currency'] or 'USD'
     return job
@@ -1016,7 +1020,7 @@ def parse_welo(data: list, site: dict) -> list[dict]:
 
 # ---------- SME Careers (SuperAnnotate) ----------
 
-SME_PAY_UNITS = {'hourly': 'hour', 'monthly': 'month', 'yearly': 'year', 'per_task': 'task'}
+SME_PAY_UNITS = {**PAY_PERIODS, 'per_task': 'task'}
 
 
 def parse_sme(data: dict, site: dict) -> list[dict]:

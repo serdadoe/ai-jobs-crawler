@@ -1,0 +1,23 @@
+{
+ "data": [
+  {
+   "id": 129584,
+   "title": "Voice Recording Project - United Kingdom",
+   "compensation": {
+    "amount": 100,
+    "currency": "USD",
+    "unit": "per_hour",
+    "max_amount": 365.0
+   },
+   "employment_type": "freelancer",
+   "ctime": "2026-11-11T10:40:19.663000+00:00",
+   "job_type": "remote",
+   "hiring_language": {
+    "name": "English (United Kingdom)"
+   },
+   "job_domain": null,
+   "job_req_id": 1743,
+   "hiring_country": "United Kingdom"
+  }
+ ]
+}

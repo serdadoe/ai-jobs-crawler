@@ -1,0 +1,22 @@
+{
+ "id": 129584,
+ "title": "Voice Recording Project - United Kingdom",
+ "description": "<p>TELUS Digital is seeking participants to record audio and synthesize voice for AI use, tra</p>",
+ "language": {
+  "name": "English (United Kingdom)"
+ },
+ "country": {
+  "name": "United Kingdom"
+ },
+ "status": "active",
+ "job_duration": {
+  "start_date": "2026-11-10T18:30:00+00:00",
+  "end_date": null
+ },
+ "compensation": {
+  "amount": "100",
+  "currency": "USD",
+  "unit": "per_hour",
+  "amount_max_range": "365"
+ }
+}

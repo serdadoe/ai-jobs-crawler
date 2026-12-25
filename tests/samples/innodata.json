@@ -1,0 +1,40 @@
+{
+ "jobs": [
+  {
+   "id": 4266638009,
+   "title": "AI Content  -  Flexible Hours",
+   "absolute_url": "https://job-boards.greenhouse.io/innodatainc/jobs/4266638009",
+   "location": {
+    "name": "Remote - Utah  "
+   },
+   "departments": [
+    {
+     "id": 4026806009,
+     "name": "ISL - Meta - MEPMS - (Project Delivery)",
+     "child_ids": [],
+     "parent_id": 4026790009
+    }
+   ],
+   "content": "<p>The expected hourly salary range for this position is $15 p/hour, based on experience, skills, and qualifications.</p><p></p><p>Please be aware of recruitment scams involvi</p>",
+   "first_published": "2026-06-02T12:18:05-04:00"
+  },
+  {
+   "id": 1,
+   "title": "AI Content  -  Flexible Hours",
+   "absolute_url": "https://job-boards.greenhouse.io/innodatainc/jobs/4266638009",
+   "location": {
+    "name": "Remote - Canada"
+   },
+   "departments": [
+    {
+     "id": 4026806009,
+     "name": "ISL - Meta - MEPMS - (Project Delivery)",
+     "child_ids": [],
+     "parent_id": 4026790009
+    }
+   ],
+   "content": "<p>The expected hourly salary range for this position is $15 p/hour, based on experience, skills, and qualifications.</p><p></p><p>Please be aware of recruitment scams involvi</p>",
+   "first_published": "2026-06-02T12:18:05-04:00"
+  }
+ ]
+}

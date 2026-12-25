@@ -1,0 +1,171 @@
+"""Each platform's reader against a small saved copy of its own public data (tests/samples, 24-25 Dec 2026).
+
+The samples are real listings with the long texts cut short. Two are written by hand in the site's
+format: afterquery.json (the site refused a second visit) and the last two micro1 items.
+
+Run: python -m unittest discover tests
+"""
+import json
+import unittest
+from pathlib import Path
+
+from crawler import alignerr, appen, begun, imerit, mindrift, parsers, rustlabs
+
+SAMPLES = Path(__file__).parent / 'samples'
+
+
+def data(name):
+    return json.loads((SAMPLES / f'{name}.json').read_text(encoding='utf-8'))
+
+
+def page(name):
+    return (SAMPLES / f'{name}.html').read_text(encoding='utf-8')
+
+
+def pay(job):
+    return job['pay_min'], job['pay_max'], job['pay_currency'], job['pay_unit']
+
+
+# parser name -> for each job it must return: title, location, pay (min, max, currency, unit), posted date
+LISTS = {
+    'mercor': [
+        ('Customer Success Engineer (India)', 'Remote', (30000, 45000, 'USD', 'year'), '2026-03-12'),
+        ('Business & Sales Operations Domain Expert', 'Bay Area, CA (eligible: USA)', (60, 100, 'USD', 'hour'), '2026-08-19')],
+    'greenhouse': [('3D Modeling & Python Specialist - Freelance AI Trainer Project', 'World Wide - Remote', (None, None, '', ''), '2026-05-04')],
+    'meridial_marketplace': [('Pin to Product', 'Remote', (0.15, 0.15, 'USD', 'unit'), '2026-10-30')],
+    'afterquery': [('Example role', 'Remote', (40, 60, 'USD', 'hour'), '2026-12-01'), ('Example pool', 'Remote', (None, None, '', ''), None)],
+    'turing': [('Android Personal Account Rater', 'Remote (eligible: India, Pakistan, Egypt, Brazil, Colombia, Ghana)', (None, 15, 'USD', 'hour'), '2026-12-22')],
+    'babel': [('Japanese Conversation Partner (AI Training) - 日本語グループ会話の収録（AI学習用)', 'Remote (eligible: Japan)', (12.25, 12.25, 'USD', 'audio-hour'), '2026-12-18')],
+    'outlier': [('Bring Your Voice to AI Training - French CA (Québécois)', 'Remote (eligible: Canada, United States)', (None, 25, 'USD', 'hour'), '2026-11-16')],
+    'rws': [('AI Conversation Recording Contributor - Assamese', 'Remote (eligible: India)', (4, 4, 'USD', 'hour'), '2026-10-21')],
+    'welo': [('Artemis AI Data Rater - Swedish', 'Remote (eligible: Bulgaria)', (10, 10, 'USD', 'hour'), '2026-11-06')],
+    'remo': [('AI Filmmaker', 'Remote', (30, 60, 'USD', 'hour'), '2026-10-22')],
+    'innodata': [('AI Content - Flexible Hours', 'Remote (eligible: United States, Canada)', (15, 15, 'USD', 'hour'), '2026-06-02')],
+    'sme': [
+        ('Workforce Experience Specialists', 'Hybrid (eligible: Bangladesh)', (35000, 50000, 'BDT', 'month'), None),
+        ('Slovenian Language Expert', 'Remote (eligible: Austria, Croatia, Hungary, Italy, Slovenia, United States)', (None, 25, 'USD', 'hour'), None)],
+    'oneforma': [('Paid App Referral Study for Smartphone Users in Japan', 'Remote (eligible: Japan)', (45, 45, 'USD', 'one-time'), '2026-12-14')],
+    'sovrano': [('Civil Engineering Expert, AI Trainer', 'Remote (eligible: United States, Canada, United Kingdom, Australia, Ireland)', (40, 125, 'USD', 'hour'), '2026-12-19')],
+    'telus': [('Voice Recording Project - United Kingdom', 'Remote (eligible: United Kingdom)', (100, 365, 'USD', 'hour'), '2026-11-11')],
+}
+
+
+class Lists(unittest.TestCase):
+    maxDiff = None
+
+    def test_every_list(self):
+        for name, want in LISTS.items():
+            with self.subTest(name):
+                jobs = parsers.JSON_PARSERS[name](data(name), {'platform': name})
+                got = [(j['title'], j['location'], pay(j), j['posted_at'] and j['posted_at'][:10]) for j in jobs]
+                self.assertEqual(got, want)
+                for j in jobs:
+                    self.assertTrue(j['job_key'].startswith(name + ':') and j['url'].startswith('https://'), j)
+
+    def test_every_platform_that_is_on_has_a_test(self):
+        sites = json.loads((SAMPLES.parent.parent / 'sites.json').read_text(encoding='utf-8'))['sites']
+        used = {s['parser'] for s in sites if s.get('enabled', True) and s.get('parser')}
+        self.assertEqual(used - set(LISTS), set())
+
+
+class Details(unittest.TestCase):
+    def test_meridial_job_record(self):
+        listed = parsers.parse_meridial_marketplace(data('meridial_marketplace'), {'platform': 'meridial'})[0]
+        j = parsers.meridial_marketplace_detail(listed, data('meridial_detail'), {'platform': 'meridial'})
+        self.assertEqual((j['location'], pay(j)), ('Remote (eligible: South Korea)', (20, 20, 'USD', 'hour')))
+        self.assertIn('Korean Transcription Assessment [Pickle] (30 min)', j['description'])
+
+    def test_telus_job_record(self):
+        listed = parsers.parse_telus(data('telus'), {'platform': 'telus'})[0]
+        j = parsers.telus_detail(listed, data('telus_detail'), {'platform': 'telus'})
+        self.assertEqual(pay(j), (100, 365, 'USD', 'hour'))
+        self.assertIn('TELUS Digital is seeking participants', j['description'])
+
+
+class Micro1(unittest.TestCase):
+    """micro1 stores several pay figures for one job. Its page shows the yearly one when there is one."""
+
+    def setUp(self):
+        self.jobs = {j['title']: j for j in parsers.parse_micro1_upload(data('micro1_upload'), {'platform': 'micro1'})}
+
+    def test_yearly_pay_wins_over_the_internal_hourly_figure(self):
+        self.assertEqual(pay(self.jobs['Software Engineer, Mobile App']), (220000, 350000, 'USD', 'year'))
+
+    def test_yearly_pay_wins_over_monthly_too(self):
+        self.assertEqual(pay(self.jobs['Strategic Project Lead, U.S. Government']), (350000, 500000, 'USD', 'year'))
+
+    def test_hourly_and_monthly_stay_as_they_are(self):
+        self.assertEqual(pay(self.jobs['Aircraft and Naval Platform SME']), (80, 250, 'USD', 'hour'))
+        self.assertEqual(pay(self.jobs['Monthly example']), (8000, 12000, 'USD', 'month'))
+
+    def test_closed_jobs_are_left_out(self):
+        self.assertNotIn('Closed example', self.jobs)
+
+    def test_the_portal_list_picks_pay_the_same_way(self):
+        row = {'job_id': '1', 'job_name': 'A', **data('micro1_upload')[0]['record']}
+        self.assertEqual(pay(parsers.parse_micro1({'data': [row]}, {'platform': 'micro1'})[0]), (220000, 350000, 'USD', 'year'))
+
+
+class Pages(unittest.TestCase):
+    def test_job_posting_page(self):
+        j = parsers.parse_jobposting_page(page('jobposting'), 'https://terac.com/opportunities/x', {'platform': 'terac', 'keep_expired': True})
+        self.assertEqual((j['title'], j['location'], pay(j)),
+                         ('Data Analytics Experts: Benchmark Evaluation Project', 'Remote (eligible: Worldwide)', (100, 100, 'USD', 'hour')))
+
+    def test_dataannotation(self):
+        j = parsers.parse_dataannotation_page(page('dataannotation'), 'https://www.dataannotation.tech/job-board/3d', {'platform': 'dataannotation'})
+        self.assertEqual((j['title'], j['location'], pay(j)), ('3D Graphics Engineer', 'Remote', (None, 100, 'USD', 'hour')))
+        self.assertTrue(j['description'].startswith('Overview:'))
+
+    def test_handshake(self):
+        j = parsers.parse_handshake_page(page('handshake'), 'https://joinhandshake.com/ai/opportunities/x', {'platform': 'handshake'})
+        self.assertEqual((j['source_id'], j['title'], j['employment_type'], pay(j)),
+                         ('10178795', 'Engineering Expert', 'Part-time', (None, 55, 'USD', 'hour')))
+        self.assertNotIn('Apply', j['description'])
+
+    def test_begun(self):
+        j = begun.to_job(data('begun')[0], {'platform': 'begun'})
+        self.assertEqual((j['title'], pay(j)), ('Market Research & Consumer Insights Manager', (70, 70, 'USD', 'hour')))
+
+    def test_mindrift(self):
+        cards = mindrift.read_cards(page('mindrift'))
+        self.assertEqual([(c['code'], mindrift.card_pay(c['pay'])) for c in cards],
+                         [('F2A8515134', {'pay_max': 110.0, 'pay_currency': 'USD', 'pay_unit': 'hour'})])
+        self.assertEqual(mindrift.place(data('mindrift_detail')), 'Santa Clara, United States')
+
+    def test_rustlabs(self):
+        self.assertEqual([c['slug'] for c in rustlabs.read_cards(page('rustlabs_home'))], ['worksite-video'])
+        self.assertEqual(rustlabs.read_field('software', page('rustlabs_field'))['title'], 'Software engineering work for AI training')
+
+    def test_appen(self):
+        self.assertEqual((appen.expert_slugs(page('appen')), appen.js_list(page('appen'), 'BLOCK')), (['accounting-experts'], ['KE', 'VE', 'MM', 'TZ', 'NG']))
+        self.assertEqual(appen.read_expert('accounting-experts', page('appen'))['pay'], {'pay_max': 160.0, 'pay_currency': 'USD', 'pay_unit': 'hour'})
+
+    def test_alignerr(self):
+        job = json.loads(alignerr.NEXT_DATA.search(page('alignerr')).group(1))['props']['pageProps']['job']
+        self.assertEqual((job['name'], alignerr._num(job['lowerBoundHourlyRate'])), ('DevOps / IaC Engineer', 90))
+
+
+class Imerit(unittest.TestCase):
+    def read(self, name):
+        return imerit.read_job('1', page(name), {'platform': 'imerit'})
+
+    def test_two_countries_in_the_header(self):
+        j = self.read('imerit_two')
+        self.assertEqual((j['location'], j['employment_type'], j['posted_at'][:10]), ('Remote (eligible: Egypt, Israel)', 'Hourly contract', '2026-10-31'))
+
+    def test_a_long_country_list_is_read_in_full(self):
+        j = self.read('imerit_many')
+        self.assertNotIn('Eligible countries', j['location'])
+        self.assertEqual(len(j['location'].split(', ')), 59)
+        self.assertTrue(j['location'].startswith('Remote (eligible: United Arab Emirates, Albania, Argentina, Austria'), j['location'])
+        self.assertEqual(j['employment_type'], 'Hourly contract')
+        self.assertTrue(j['description'].startswith('AI Content Reviewer'), j['description'][:80])
+
+    def test_a_single_date_is_not_a_country(self):
+        j = self.read('imerit_one_date')
+        self.assertEqual((j['location'], j['posted_at'][:10]), ('Remote (eligible: United States)', '2026-12-06'))
+
+
+if __name__ == '__main__':
+    unittest.main()

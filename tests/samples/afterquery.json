@@ -1,0 +1,9 @@
+{
+ "jobs": [
+  {"id": "aq1", "link": "example-role", "title": "Example role", "salary": "$40 - $60/hr", "description": "Short text.", "postedDate": "2026-12-01", "detailPage": {"responsibilities": ["Write prompts"], "required_qualifications": ["Two years of experience"]}},
+  {"id": "aq2", "link": "archived-role", "title": "Archived role", "salary": "$10/hr", "archived": true}
+ ],
+ "pools": [
+  {"id": "aq3", "link": "example-pool", "title": "Example pool", "salary": "", "description": "Standing pool."}
+ ]
+}

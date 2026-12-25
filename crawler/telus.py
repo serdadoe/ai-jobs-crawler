@@ -44,15 +44,17 @@ async def crawl(site: dict, stat: dict) -> list[dict]:
         stat['rechecked'] = len(extra)
         jobs, closed = [], 0
         for source_id in list(listed) + extra:
+            await asyncio.sleep(0.25)
             try:
                 resp = await client.get(DETAIL.format(id=source_id))
-                d = resp.json() if resp.status_code == 200 else {}
-            except (httpx.HTTPError, ValueError):
-                d = {}
-            await asyncio.sleep(0.25)
-            record = d.get('data', d) if isinstance(d, dict) else {}
+                gone = resp.status_code in (404, 410) and source_id not in listed
+                d = {} if gone else resp.raise_for_status().json()
+                record = d.get('data', d)
+            except (httpx.HTTPError, ValueError, AttributeError):  # no details: leave it out, the saved copy stays
+                stat['errors'] += 1
+                continue
             if source_id in listed:
-                jobs.append(telus_detail(listed[source_id], d, site) if record else listed[source_id])
+                jobs.append(telus_detail(listed[source_id], d, site))
                 continue
             if record.get('status') != 'active' or not record.get('title'):
                 closed += 1

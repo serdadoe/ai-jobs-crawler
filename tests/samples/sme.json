@@ -1,0 +1,98 @@
+{
+ "data": [
+  {
+   "externalKey": "WFE-26-001",
+   "title": "Workforce Experience Specialists",
+   "description": "# About SuperAnnotate\n\nSuperAnnotate helps the world’s leading AI teams build responsible,",
+   "responsibilities": [
+    "Develop AI Training Content: Create detailed prompts in various topics and responses to gu",
+    "Optimize AI Performance: Evaluate and rank AI responses to enhance the model's accuracy, fluency, and contextual relevance.",
+    "Ensure Model Integrity: Test AI models for potential inaccuracies or biases, validating their reliability across use cases."
+   ],
+   "requirements": [],
+   "skills": [],
+   "payUnit": "monthly",
+   "rateMin": 35000,
+   "rateMax": 50000,
+   "currencyCode": "BDT",
+   "employmentType": "contract",
+   "workLocation": "hybrid",
+   "countries": [
+    {
+     "countryCode": "BD",
+     "name": "Bangladesh"
+    }
+   ]
+  },
+  {
+   "externalKey": "Slovenian-26-195",
+   "title": "Slovenian Language Expert",
+   "description": "In this hourly, remote contractor role, you will work as a Slovenian Language Expert (SME)",
+   "responsibilities": [
+    "Develop AI Training Content: Create prompts and gold-standard Slovenian answers across mul",
+    "Optimize AI Performance: Evaluate and rank AI outputs to improve fluency, correctness, ton",
+    "Ensure Model Integrity: Detect unsafe or misleading content, factual hallucinations, bias,"
+   ],
+   "requirements": [
+    "Bachelor’s degree or higher in Linguistics, Slovenian Language, Slovenian Literature, Engl",
+    "Native or near-native Slovenian proficiency, with strong reading and writing skills required.",
+    "Strong professional proficiency in English, minimum C1, to follow guidelines and provide detailed feedback in English.",
+    "3+ years of professional experience in writing, editing, localization, translation, content QA, journalism, education, or related language-focused work.",
+    "Deep understanding of Slovenian grammar, spelling conventions, punctuation, diacritics, ca",
+    "Comfortable handling multiple registers, including formal, neutral, conversational, profes"
+   ],
+   "skills": [
+    {
+     "name": "Style"
+    },
+    {
+     "name": "Copyediting"
+    },
+    {
+     "name": "Translation Quality Review"
+    },
+    {
+     "name": "Localization"
+    },
+    {
+     "name": "Slovenian"
+    },
+    {
+     "name": "Fact-Checking"
+    }
+   ],
+   "payUnit": "hourly",
+   "rateMin": null,
+   "rateMax": 25,
+   "currencyCode": "USD",
+   "employmentType": "contract",
+   "workLocation": "remote",
+   "countries": [
+    {
+     "countryCode": "AT",
+     "name": "Austria"
+    },
+    {
+     "countryCode": "HR",
+     "name": "Croatia"
+    },
+    {
+     "countryCode": "HU",
+     "name": "Hungary"
+    },
+    {
+     "countryCode": "IT",
+     "name": "Italy"
+    },
+    {
+     "countryCode": "SI",
+     "name": "Slovenia"
+    },
+    {
+     "countryCode": "US",
+     "name": "The United States"
+    }
+   ]
+  }
+ ]
+}

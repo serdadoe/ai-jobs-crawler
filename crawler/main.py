@@ -181,10 +181,8 @@ def detail_globs(site: dict) -> list[Glob]:
 async def count_failures(context, error: Exception) -> None:
     name = context.request.user_data.get('site')
     if name in SITES:
+        # A job whose own page failed is left out: a half-empty copy would overwrite the saved one.
         stat(name)['errors'] += 1
-        job = context.request.user_data.get('job')
-        if job:  # detail page failed: keep the job with what the list gave
-            add_job(SITES[name], dict(job))
     context.log.error(f'[{name}] gave up on {context.request.url}: {error}')
 
 

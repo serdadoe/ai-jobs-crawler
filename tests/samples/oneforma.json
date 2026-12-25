@@ -1,0 +1,60 @@
+[
+ {
+  "id": 3059,
+  "date_gmt": "2026-12-14T12:44:10",
+  "slug": "app-referral-study-japan",
+  "link": "https://www.oneforma.com/projects/app-referral-study-japan/",
+  "title": {
+   "rendered": "Paid App Referral Study for Smartphone Users in Japan"
+  },
+  "acf": {
+   "apply_job": [
+    {
+     "language": "Japanese - Japan"
+    }
+   ]
+  },
+  "_embedded": {
+   "wp:term": [
+    [
+     {
+      "taxonomy": "job_type",
+      "name": "Data Collection"
+     }
+    ],
+    [
+     {
+      "taxonomy": "job_tag",
+      "name": "Fixed Rate Upon Completion"
+     },
+     {
+      "taxonomy": "job_tag",
+      "name": "Japan"
+     }
+    ],
+    [
+     {
+      "taxonomy": "domain",
+      "name": "Data Collection"
+     }
+    ],
+    [],
+    [
+     {
+      "taxonomy": "country",
+      "name": "Japan"
+     }
+    ],
+    [
+     {
+      "taxonomy": "language",
+      "name": "Japanese"
+     }
+    ]
+   ]
+  },
+  "content": {
+   "rendered": "<p>Compensation</p><p>$45 USD upon completion.</p>"
+  }
+ }
+]
