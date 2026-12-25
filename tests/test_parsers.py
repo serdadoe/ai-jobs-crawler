@@ -133,6 +133,16 @@ class Pages(unittest.TestCase):
                          [('F2A8515134', {'pay_max': 110.0, 'pay_currency': 'USD', 'pay_unit': 'hour'})])
         self.assertEqual(mindrift.place(data('mindrift_detail')), 'Santa Clara, United States')
 
+    def test_mindrift_card_labelled_apply(self):
+        cards = mindrift.read_cards(page('mindrift_apply'))
+        self.assertEqual([(c['code'], mindrift.card_pay(c['pay'])) for c in cards],
+                         [('803C3EC2D7', {'pay_max': 100.0, 'pay_currency': 'USD', 'pay_unit': 'hour'})])
+
+    def test_mindrift_closed_cards_are_left_out(self):
+        # Old layout: "Closed" beside "Apply". New layout: a closed card has no "Apply" button.
+        closed = page('mindrift').replace('Open', 'Closed') + page('mindrift_apply').replace('Apply', '')
+        self.assertEqual(mindrift.read_cards(closed), [])
+
     def test_rustlabs(self):
         self.assertEqual([c['slug'] for c in rustlabs.read_cards(page('rustlabs_home'))], ['worksite-video'])
         self.assertEqual(rustlabs.read_field('software', page('rustlabs_field'))['title'], 'Software engineering work for AI training')

@@ -38,10 +38,12 @@ def read_cards(page: str) -> list[dict]:
         if code in cards:
             continue  # each card appears twice (desktop and mobile layouts)
         parts = _card_text(inner)
-        if not parts or 'Open' not in parts:
+        # The label after the pay: "Open" until Dec 2026, now "Apply". A closed card says "Closed" or has none.
+        label = next((p for p in parts if p in ('Open', 'Apply', 'Closed')), 'Closed')
+        if label == 'Closed':
             continue
         title = parts[0]
-        pay = ' '.join(parts[1:parts.index('Open')])
+        pay = ' '.join(parts[1:parts.index(label)])
         cards[code] = {'code': code, 'title': title, 'pay': pay}
     return list(cards.values())
 
