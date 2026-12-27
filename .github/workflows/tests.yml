@@ -20,3 +20,4 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m unittest discover tests
+      - run: node --test tests/browser-refresh.test.js

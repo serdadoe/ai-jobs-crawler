@@ -112,6 +112,7 @@ The `site/` folder and `crawler/build_site.py` here are the old copy and are no 
 python -m crawler.main --site mercor --dry-run                 # test one site
 python -m crawler.main                                         # crawl all enabled sites and send to n8n
 python -m unittest discover tests                              # check the parsers against saved sample pages
+node --test tests/browser-refresh.test.js                      # check the bookmark
 ```
 
 ## Browser refresh (micro1, AfterQuery, Turing links)
@@ -124,6 +125,11 @@ n8n workflow "Codavibe Jobs: browser refresh". n8n keeps the upload in Supabase
 (`browser_drops`, 14 days) and starts this workflow with `site` and `upload`; the crawler
 reads the upload back (`--upload ID`, same key as the intake) and parses it with the usual
 parsers, so the jobs, intake, closing and alerts are the same as for a crawl. The bookmark's source is `tools/browser-refresh.js` (webhook and key left out).
+
+micro1's member area (talent.micro1.ai) opens jobs in an overlay, so they have no address
+there. The public pages at jobs.micro1.ai/post/ still work, and the crawler and our links
+use those. On micro1's other pages the bookmark shows a link to one: open it, then click
+the bookmark again.
 
 Turing's jobs are crawled on schedule (group 3, `work.turing.com/api/jobs/all`), but its
 referral links are made per job and only for a logged-in user. Clicked on

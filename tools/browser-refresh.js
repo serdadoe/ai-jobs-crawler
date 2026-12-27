@@ -1,6 +1,6 @@
 // Codavibe one-click refresh: reads micro1 or AfterQuery jobs in Abdul's own browser
 // (both block cloud servers) and uploads them to n8n, which starts the normal crawler.
-// Click the bookmark on jobs.micro1.ai (any page) or experts.afterquery.com.
+// Click the bookmark on a jobs.micro1.ai/post/ page or on experts.afterquery.com.
 (async function () {
   var WEBHOOK = '__WEBHOOK__';
   var KEY = '__KEY__';
@@ -170,10 +170,9 @@
     if (host === 'work.turing.com') { say(await turing(), true); return; }
     if (host === 'jobs.micro1.ai') got = await micro1();
     else if (host === 'experts.afterquery.com') got = await afterquery();
-    else if (/(^|\.)micro1\.ai$/.test(host)) {
-      say('Open any micro1 job (its address starts with jobs.micro1.ai/post/), then click the bookmark there.', true);
-      return;
-    } else {
+    else {
+      // micro1's other pages end here too: its member area opens jobs in an overlay, with no job page to go to.
+      // Every jobs.micro1.ai/post/ address works, even after that job closes (checked 27 Dec 2026).
       say('Open a <a style="color:#a99cff" href="https://jobs.micro1.ai/post/10fde824-3183-472a-b5e7-e226b783bece">micro1 job</a>, ' +
           '<a style="color:#a99cff" href="https://experts.afterquery.com/apply">AfterQuery</a> or ' +
           '<a style="color:#a99cff" href="https://work.turing.com/jobs">Turing jobs</a>, then click the bookmark there.', true);
