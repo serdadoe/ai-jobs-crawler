@@ -101,6 +101,16 @@ class Micro1(unittest.TestCase):
     def test_closed_jobs_are_left_out(self):
         self.assertNotIn('Closed example', self.jobs)
 
+    def test_a_passed_end_date_does_not_hide_an_open_job(self):
+        """micro1 gives every job an end date 60 days after posting, and keeps listing it after that."""
+        sites = json.loads((SAMPLES.parent.parent / 'sites.json').read_text(encoding='utf-8'))['sites']
+        site = next(s for s in sites if s['name'] == 'micro1')
+        item = data('micro1_upload')[0]
+        item['posting']['validThrough'] = '2026-01-01'
+        self.assertEqual(len(parsers.parse_micro1_upload([item], site)), 1)
+        item['record']['job_status'] = 'closed'
+        self.assertEqual(parsers.parse_micro1_upload([item], site), [])
+
     def test_the_portal_list_picks_pay_the_same_way(self):
         row = {'job_id': '1', 'job_name': 'A', **data('micro1_upload')[0]['record']}
         self.assertEqual(pay(parsers.parse_micro1({'data': [row]}, {'platform': 'micro1'})[0]), (220000, 350000, 'USD', 'year'))
