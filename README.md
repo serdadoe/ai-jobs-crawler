@@ -150,10 +150,12 @@ The last step of `crawl.yml` always runs (`crawler/notify.py`): it posts how the
 run updates" sends one Telegram message per run. The problem alerts (blocked, big drop,
 platform gone quiet) still come from "Codavibe Jobs: crawler alerts".
 
-Alignerr (group 8, `crawler/alignerr.py`): www.alignerr.com/api/jobs lists each role once per
-city for job-board adverts (about 5,600 rows). The crawler groups them by role, reads each
-role's master job page, and lists every master role once (about 390), linked to
-alignerr.com/jobs/<master id>. No referral link yet.
+Alignerr (group 8, `crawler/alignerr.py`): www.alignerr.com/api/jobs is the public list. The
+crawler groups it by role, reads each role's master job page, and lists every master role once,
+linked to alignerr.com/jobs/<master id>. No referral link yet. Until 23 Dec 2026 the list repeated
+each role once per city (about 5,600 rows, about 390 roles). Around 24 Dec Alignerr cut it to one
+row per role: 44 on 28 Dec. Some removed roles still have an active page, but only listed roles
+are crawled.
 
 Begun (group 6, once a day at 13:17 UTC via "daily_hour": 13, `crawler/begun.py`): the only public list is the "Featured opportunities"
 feed (pollen.begun.com/agent/opportunities/featured, at most 5 per call: one fixed, four
