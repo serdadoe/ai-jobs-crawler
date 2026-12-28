@@ -194,3 +194,16 @@ Added 19 Dec 2026, no referral links yet:
   (`job.publicListPlatform`, `parse_sovrano`). It also returns closed listings; only "published"
   ones are kept, and the Campus Ambassador listing is left out. Pay is USD or EUR per hour. Links
   open app.sovrano.ai/opportunities?jobId=<id> (there are no job pages).
+
+Added 28 Dec 2026, no referral links:
+
+- Aurora Studio (group 8): Lionbridge's platform for AI data work. The projects on
+  ai-opportunities.lionbridge.com come from its public Lever board on Lever's EU host
+  (`api.eu.lever.co/v0/postings/lionbridge`, `parse_aurora`, 38 projects: audio recording and paid
+  surveys). "OPEN TO ALL LOCATIONS" among a posting's places means anyone can apply.
+- Braintrust (group 1, `crawler/braintrust.py`): a freelance marketplace (161 jobs, 102 of them
+  AI-training work). Kept: postings by the AI labs and data companies in `AI_CLIENTS`, and any other
+  posting whose title says AI training, evaluation, annotation or data collection. robots.txt closes
+  its `/api`, so the list and job pages are read. Posted dates are approximate ("2 months ago").
+- Atlas Capture (group 2, `crawler/atlas.py`): no job board. Its one standing offer is listed: film
+  chores at home with the iPhone app, paid per approved hour (no figure is published).

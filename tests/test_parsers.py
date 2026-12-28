@@ -1,4 +1,4 @@
-"""Each platform's reader against a small saved copy of its own public data (tests/samples, 24-25 Dec 2026).
+"""Each platform's reader against a small saved copy of its own public data (tests/samples, 24-28 Dec 2026).
 
 The samples are real listings with the long texts cut short. Two are written by hand in the site's
 format: afterquery.json (the site refused a second visit) and the last two micro1 items.
@@ -9,7 +9,7 @@ import json
 import unittest
 from pathlib import Path
 
-from crawler import alignerr, appen, begun, imerit, mindrift, parsers, rustlabs
+from crawler import alignerr, appen, atlas, begun, braintrust, imerit, mindrift, parsers, rustlabs
 
 SAMPLES = Path(__file__).parent / 'samples'
 
@@ -39,6 +39,11 @@ LISTS = {
     'outlier': [('Bring Your Voice to AI Training - French CA (Québécois)', 'Remote (eligible: Canada, United States)', (None, 25, 'USD', 'hour'), '2026-11-16')],
     'rws': [('AI Conversation Recording Contributor - Assamese', 'Remote (eligible: India)', (4, 4, 'USD', 'hour'), '2026-10-21')],
     'welo': [('Artemis AI Data Rater - Swedish', 'Remote (eligible: Bulgaria)', (10, 10, 'USD', 'hour'), '2026-11-06')],
+    'aurora': [
+        ('General Application - GLOBAL', 'Remote', (None, None, '', ''), '2025-06-17'),
+        ('Paid Online User Research Survey Bengali Native Speakers', 'Remote (eligible: India, Bangladesh)', (10, 10, 'USD', 'one-time'), '2026-12-03'),
+        # "Georgia" beside Alabama and California is the US state
+        ('Remote Audio Tasks – Polish Language', 'Remote (eligible: Poland, United States, Brazil, Germany)', (12, 12, 'USD', 'hour'), '2026-10-01')],
     'remo': [('AI Filmmaker', 'Remote', (30, 60, 'USD', 'hour'), '2026-10-22')],
     'innodata': [('AI Content - Flexible Hours', 'Remote (eligible: United States, Canada)', (15, 15, 'USD', 'hour'), '2026-06-02')],
     'sme': [
@@ -164,6 +169,39 @@ class Pages(unittest.TestCase):
     def test_alignerr(self):
         job = json.loads(alignerr.NEXT_DATA.search(page('alignerr')).group(1))['props']['pageProps']['job']
         self.assertEqual((job['name'], alignerr._num(job['lowerBoundHourlyRate'])), ('DevOps / IaC Engineer', 90))
+
+
+    def test_atlas(self):
+        j = atlas.read_offer(page('atlas_offer'), page('atlas_home'), {'platform': 'atlas'})
+        self.assertEqual((j['title'], j['location'], j['pay_text']), ('Record at home, get paid', 'Remote', 'Per approved hour'))
+        self.assertIn('iPhone 11 or newer', j['description'])
+        self.assertIn('withdraw $10 or more', j['description'])
+        self.assertNotIn('invite', j['description'])
+
+
+class Braintrust(unittest.TestCase):
+    def test_only_ai_work_is_kept(self):
+        cards = braintrust.read_cards(page('braintrust_list'))
+        self.assertEqual([(c['id'], braintrust.is_ai_work(c)) for c in cards], [('19309', False), ('19326', True), ('18189', True)])
+        self.assertTrue(braintrust.is_ai_work({'client': 'New client', 'title': 'Welsh AI Trainer'}))
+        self.assertFalse(braintrust.is_ai_work({'client': 'Bank', 'title': 'Applied AI Researcher'}))
+
+    def test_job_page(self):
+        j = braintrust.read_job('19304', page('braintrust_job'), {'platform': 'braintrust'})
+        self.assertEqual((j['title'], j['employment_type'], pay(j)),
+                         ('COBOL & Java Migration Expert – AI Training', 'Freelance', (75, 90, 'USD', 'hour')))
+        self.assertEqual(j['location'], 'Remote (eligible: Europe, Finland, France, Germany, Norway, Poland, Portugal, Spain, Sweden, '
+                                        'United Kingdom, United States)')
+        self.assertTrue(j['description'].startswith('We are looking for an experienced software engineer'))
+        self.assertIsNotNone(j['posted_at'])
+
+    def test_a_job_that_names_only_cities_is_in_person(self):
+        j = braintrust.read_job('18094', page('braintrust_in_person'), {'platform': 'braintrust'})
+        self.assertEqual((j['location'], pay(j)), ('On-site (eligible: United States)', (1600, 1600, 'USD', 'one-time')))
+
+    def test_pay(self):
+        self.assertEqual(braintrust.read_pay('$1,350/task', 'Per task')['pay_unit'], 'task')
+        self.assertEqual(braintrust.read_pay('$170k – $185k/yr', 'Annual'), {'pay_text': '$170k – $185k/yr'})  # never read as $170
 
 
 class Imerit(unittest.TestCase):

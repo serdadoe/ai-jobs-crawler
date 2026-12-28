@@ -1018,6 +1018,41 @@ def parse_welo(data: list, site: dict) -> list[dict]:
     return jobs
 
 
+# ---------- Aurora Studio (Lionbridge) ----------
+
+# Places Lionbridge lists beside "Georgia" when it means the US state.
+AURORA_US = {'Alabama', 'Arizona', 'California', 'Detroit', 'New York'}
+
+
+def parse_aurora(data: list, site: dict) -> list[dict]:
+    """api.eu.lever.co/v0/postings/lionbridge: the projects on ai-opportunities.lionbridge.com, done in Aurora Studio.
+
+    Every posting is remote AI data work (38 on 28 Dec 2026), most with a rate in salaryRange.
+    allLocations holds every place that can apply; "OPEN TO ALL LOCATIONS" among them means anywhere.
+    """
+    jobs = []
+    for j in data if isinstance(data, list) else []:
+        if not isinstance(j, dict) or not j.get('id') or not j.get('text'):
+            continue
+        cats = j.get('categories') or {}
+        salary = j.get('salaryRange') or {}
+        unit = LEVER_PAY_UNITS.get(str(salary.get('interval') or ''), '')
+        places = cats.get('allLocations') or []
+        if AURORA_US & set(places):
+            places = ['United States' if p in AURORA_US or p == 'Georgia' else p for p in places]
+        anywhere = not places or 'OPEN TO ALL LOCATIONS' in places
+        jobs.append(make_job(
+            site['platform'], j['id'], re.sub(r'\s+', ' ', j['text']), j['hostedUrl'],
+            location='Remote' if anywhere else f"Remote (eligible: {', '.join(dict.fromkeys(places))})",
+            employment_type=cats.get('commitment') or 'Freelance',
+            pay_min=_number(salary.get('min')) if unit else None,
+            pay_max=_number(salary.get('max')) if unit else None,
+            pay_currency=(salary.get('currency') or '') if unit else '', pay_unit=unit,
+            description=j.get('description', ''), posted_at=j.get('createdAt'),
+        ))
+    return jobs
+
+
 # ---------- SME Careers (SuperAnnotate) ----------
 
 SME_PAY_UNITS = {**PAY_PERIODS, 'per_task': 'task'}
@@ -1212,6 +1247,7 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'rws': parse_rws,
     'remo': parse_remo,
     'welo': parse_welo,
+    'aurora': parse_aurora,
     'sme': parse_sme,
     'oneforma': parse_oneforma,
     'sovrano': parse_sovrano,

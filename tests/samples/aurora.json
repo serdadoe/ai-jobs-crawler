@@ -1,0 +1,82 @@
+[
+ {
+  "id": "4b1006af-d0f0-4569-96c7-55257561d297",
+  "text": "General Application - GLOBAL",
+  "categories": {
+   "commitment": "Freelance / Independent Contractor",
+   "location": "OPEN TO ALL LOCATIONS",
+   "team": "AI Data Training",
+   "allLocations": [
+    "OPEN TO ALL LOCATIONS",
+    "China",
+    "France",
+    "India",
+    "Japan",
+    "Philippines",
+    "South Korea",
+    "United Kingdom",
+    "Egypt",
+    "Tunisia",
+    "Canada",
+    "Germany",
+    "Netherlands",
+    "Mexico",
+    "Spain"
+   ]
+  },
+  "createdAt": 1750141849177,
+  "hostedUrl": "https://jobs.eu.lever.co/lionbridge/4b1006af-d0f0-4569-96c7-55257561d297",
+  "description": "<div><b>Global (Open to all locations WORLDWIDE)</b></div><div><br></div><div>We’re building a global community of freelance contributors — and we’re always looking for motivated people to join us.</d"
+ },
+ {
+  "id": "f42de64e-94d8-4713-85c6-420252d20af4",
+  "text": "Paid Online User Research Survey Bengali Native Speakers",
+  "categories": {
+   "commitment": "Freelance / Independent Contractor",
+   "location": "India",
+   "team": "AI Data Training",
+   "allLocations": [
+    "India",
+    "Bangladesh"
+   ]
+  },
+  "createdAt": 1796304471864,
+  "hostedUrl": "https://jobs.eu.lever.co/lionbridge/f42de64e-94d8-4713-85c6-420252d20af4",
+  "description": "<div><strong>Job Opportunity: Paid Online User Research Survey Bengali Native Speakers</strong></div>\n<div>\n<p>We are looking for participants who regularly use digital music streaming services and en",
+  "salaryRange": {
+   "currency": "USD",
+   "interval": "one-time",
+   "min": 10,
+   "max": 10
+  }
+ },
+ {
+  "id": "e979fe15-b559-4e0f-96e3-6a5176f5fa6c",
+  "text": "Remote Audio Tasks – Polish Language",
+  "categories": {
+   "commitment": "Freelance / Independent Contractor",
+   "location": "Poland",
+   "team": "AI Data Training",
+   "allLocations": [
+    "Poland",
+    "Alabama",
+    "Arizona",
+    "California",
+    "Georgia",
+    "Brazil",
+    "Germany",
+    "Detroit",
+    "New York"
+   ]
+  },
+  "createdAt": 1790875669940,
+  "hostedUrl": "https://jobs.eu.lever.co/lionbridge/e979fe15-b559-4e0f-96e3-6a5176f5fa6c",
+  "description": "<p><strong><span data-olk-copy-source=\"MessageBody\">Location:</span></strong>&nbsp;Remote<br><strong>Type:</strong> Freelance / Part-time<br><strong>Rate:</strong> $ 12 USD per hour</p>\n<p><strong>Abo",
+  "salaryRange": {
+   "min": 12,
+   "max": 12,
+   "currency": "USD",
+   "interval": "per-hour-wage"
+  }
+ }
+]

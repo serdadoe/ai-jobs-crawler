@@ -305,6 +305,36 @@
       ]
     },
     {
+      "name": "aurora",
+      "group": 8,
+      "_note": "Aurora Studio (Lionbridge): the projects on ai-opportunities.lionbridge.com come from Lionbridge's public Lever board on Lever's EU host (38 on 28 Dec 2026, all remote AI data work: audio recording and paid surveys), most with a rate. No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "aurora",
+      "platform": "aurora",
+      "url": "https://api.eu.lever.co/v0/postings/lionbridge?mode=json"
+    },
+    {
+      "name": "braintrust",
+      "group": 1,
+      "_note": "Braintrust (app.usebraintrust.com/jobs): server-rendered list, 20 a page (161 jobs on 28 Dec 2026). crawler/braintrust.py keeps the AI-training work (postings by AI labs and data companies, or titles that say so) and reads each job page. robots.txt closes /api, so only the pages are read. No referral link.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "braintrust",
+      "platform": "braintrust",
+      "url": "https://app.usebraintrust.com/jobs"
+    },
+    {
+      "name": "atlas",
+      "group": 2,
+      "_note": "Atlas Capture (www.atlascapture.io): no job board, one standing offer (film chores at home with an iPhone app, paid per approved hour; no figure published). crawler/atlas.py reads /opportunities and the home page's FAQ. No referral link.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "atlas",
+      "platform": "atlas",
+      "url": "https://www.atlascapture.io/opportunities"
+    },
+    {
       "name": "greenhouse-xai",
       "_note": "Check the slug first: open https://job-boards.greenhouse.io/xai in a browser. The board mixes engineering jobs, hence title_include.",
       "enabled": false,
