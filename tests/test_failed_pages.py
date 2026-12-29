@@ -71,7 +71,9 @@ class FailedPages(unittest.TestCase):
 
     def test_appen(self):
         home = "<script>var EXPERT=['a','b'];</script>"
-        jobs, stat = run(appen, lambda url: 503 if url.endswith('/b/') else sample('appen.html') if url.endswith('/a/') else home)
+        listing = json.dumps([{'slug': 'a', 'link': '', 'date_gmt': '2026-12-01T00:00:00', 'title': {'rendered': 'A'},
+                               'content': {'rendered': sample('appen.html')}}])
+        jobs, stat = run(appen, lambda url: listing if 'wp-json' in url else home)
         self.assertEqual(([j['source_id'] for j in jobs], stat['errors']), (['expert-a'], 1))
 
     def test_a_failed_record_in_the_main_crawler(self):  # Meridial: list first, then one record per job

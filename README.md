@@ -182,12 +182,13 @@ Added 19 Dec 2026, no referral links yet:
   translation, on-site lab and full-time office jobs on the same board are left out.
 - SME Careers by SuperAnnotate (group 3): the public list behind sme.careers/jobs, 100 a page
   (`pages: 6`). No job pages or posted dates; each job links to its apply page.
-- Appen (group 4, `crawler/appen.py`, switched off for now): Appen's crowd projects need a login (experts.appen.com;
-  the old connect.appen.com job list answers 503) and its Greenhouse board holds only staff roles.
-  The public openings are the always-open expert pages on appenexperts.com (8: accounting, FP&A,
-  healthcare administration, investment, legal, linguists, medical clinicians, software engineers),
-  each with a top hourly rate. The page list and the countries that cannot apply (Kenya, Venezuela,
-  Myanmar, Tanzania, Nigeria) are read from the site's region-gate script.
+- Appen (group 4, `crawler/appen.py`): Appen's own task list needs a login (experts.appen.com) and its
+  Greenhouse board holds only staff roles. One call to the public WordPress API of appenexperts.com
+  returns its public pages: the always-open expert pages (9 on 29 Dec 2026: accounting, legal, medical,
+  software and so on, each with a top hourly rate) and the paid project pages (19), each for one language
+  and country. They are told apart by layout, so new ones of both kinds are picked up by themselves.
+  Refer-a-friend pages and pages still showing "[PAY RATE]" are left out. The countries that cannot join
+  as an expert (Kenya, Venezuela, Myanmar, Tanzania, Nigeria) are read from the home page's script.
 - OneForma (group 6): the public WordPress list behind oneforma.com/projects
   (`wp-json/wp/v2/job`, one call, about 30 projects) with countries and languages (`parse_oneforma`).
   Pay is read from the "Compensation" or "Pay:" line when it has a figure; otherwise its sentence

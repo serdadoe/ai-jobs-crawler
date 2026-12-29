@@ -163,8 +163,38 @@ class Pages(unittest.TestCase):
         self.assertEqual(rustlabs.read_field('software', page('rustlabs_field'))['title'], 'Software engineering work for AI training')
 
     def test_appen(self):
-        self.assertEqual((appen.expert_slugs(page('appen')), appen.js_list(page('appen'), 'BLOCK')), (['accounting-experts'], ['KE', 'VE', 'MM', 'TZ', 'NG']))
+        self.assertEqual(appen.js_list(page('appen'), 'BLOCK'), ['KE', 'VE', 'MM', 'TZ', 'NG'])
         self.assertEqual(appen.read_expert('accounting-experts', page('appen'))['pay'], {'pay_max': 160.0, 'pay_currency': 'USD', 'pay_unit': 'hour'})
+
+    def test_appen_pages(self):
+        """New expert pages are found by layout; unfinished, repeated and refer-a-friend pages are left out."""
+        def expert(slug, title, text):
+            return {'slug': slug, 'link': '', 'date_gmt': '2026-12-01T00:00:00', 'title': {'rendered': title}, 'content': {'rendered': text}}
+        pages = data('appen_pages') + [
+            expert('new-field', 'New Field', page('appen')),
+            expert('engineers-india', 'Engineers (India)', page('appen').replace('<span>Remote', '<span>Based in India</span><span>Remote'))]
+        stat = {'listed': 0, 'errors': 0}
+        jobs = appen.read_pages(pages, ['KE'], ['new-field', 'gone'], {'platform': 'appen'}, stat)
+        self.assertEqual([(j['source_id'], j['title'], j['location'], pay(j)) for j in jobs], [
+            ('project-wasabi-en-ph-dec', 'Video Annotation Specialist - English (Project Wasabi Dec)', 'Remote (eligible: Philippines)', (2.2, 2.2, 'USD', 'hour')),
+            ('project-norwegian-language-study-en-us', 'Norwegian Language Study (in person)', 'On-site (eligible: United States)', (200, 200, 'USD', 'one-time')),
+            ('project-butterwort-ms-my', 'Speech Quality Rater - Malay (Project Butterwort)', 'Remote (eligible: Malaysia)', (None, 9, 'USD', 'hour')),
+            ('expert-new-field', 'New Field', 'Remote', (None, 160, 'USD', 'hour')),
+            ('expert-engineers-india', 'Engineers (India)', 'Remote (eligible: India)', (None, 160, 'USD', 'hour'))])
+        self.assertIn('except Kenya', jobs[3]['description'])
+        self.assertNotIn('except Kenya', jobs[4]['description'])
+        self.assertEqual(stat['errors'], 1)  # 'gone' is on Appen's own list but has no page
+
+    def test_appen_pay(self):
+        def read(line):
+            p = appen.project_pay(line)
+            return p.get('pay_text') or (p['pay_min'], p['pay_max'], p['pay_unit'])
+        self.assertEqual(read('Earn $8.70 to $10 per hour, remotely'), (8.7, 10, 'hour'))
+        self.assertEqual(read('Earn US$87.55/hour (approx A$120) remotely'), (87.55, 87.55, 'hour'))
+        self.assertEqual(read('Verdiene ortsunabhängig bis zu 24,89 USD (ca. 22 €) pro Arbeitsstunde'), (None, 24.89, 'hour'))
+        self.assertEqual(read('远程工作，每工作 1 小时最高可赚 6.97 美元（约 ¥45）'), (None, 6.97, 'hour'))
+        self.assertEqual(read('Kiếm ngay 15 USD (khoảng NT$470) khi hoàn thành dự án'), (15, 15, 'one-time'))
+        self.assertEqual(read('Earn up to $840 in 4 weeks, remotely'), 'Earn up to $840 in 4 weeks, remotely')
 
     def test_alignerr(self):
         job = json.loads(alignerr.NEXT_DATA.search(page('alignerr')).group(1))['props']['pageProps']['job']
