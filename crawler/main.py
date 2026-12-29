@@ -366,10 +366,11 @@ async def run_html(sites: list[dict]) -> None:
 # before the job pages are read (Alignerr: one role posted once per city).
 
 async def run_custom(sites: list[dict]) -> None:
-    from crawler import alignerr, appen, atlas, begun, braintrust, imerit, mindrift, rustlabs, telus
+    from crawler import alignerr, appen, atlas, begun, braintrust, imerit, mindrift, rustlabs, telus, transperfect
 
     runners = {'alignerr': alignerr.crawl, 'begun': begun.crawl, 'mindrift': mindrift.crawl, 'telus': telus.crawl, 'imerit': imerit.crawl,
-               'rustlabs': rustlabs.crawl, 'appen': appen.crawl, 'braintrust': braintrust.crawl, 'atlas': atlas.crawl}
+               'rustlabs': rustlabs.crawl, 'appen': appen.crawl, 'braintrust': braintrust.crawl, 'atlas': atlas.crawl,
+               'transperfect': transperfect.crawl}
     for site in sites:
         st = stat(site['name'])
         try:

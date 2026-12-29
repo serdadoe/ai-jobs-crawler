@@ -9,7 +9,9 @@ import json
 import unittest
 from pathlib import Path
 
-from crawler import alignerr, appen, atlas, begun, braintrust, imerit, mindrift, parsers, rustlabs
+from bs4 import BeautifulSoup
+
+from crawler import alignerr, appen, atlas, begun, braintrust, imerit, mindrift, parsers, rustlabs, transperfect
 
 SAMPLES = Path(__file__).parent / 'samples'
 
@@ -195,6 +197,47 @@ class Pages(unittest.TestCase):
         self.assertEqual(read('远程工作，每工作 1 小时最高可赚 6.97 美元（约 ¥45）'), (None, 6.97, 'hour'))
         self.assertEqual(read('Kiếm ngay 15 USD (khoảng NT$470) khi hoàn thành dự án'), (15, 15, 'one-time'))
         self.assertEqual(read('Earn up to $840 in 4 weeks, remotely'), 'Earn up to $840 in 4 weeks, remotely')
+
+    def test_transperfect_projects(self):
+        cards = transperfect.read_list(page('transperfect_list'))
+        self.assertEqual([(c['path'].split('/')[-1], c['Type'], c['Country'], c['City']) for c in cards], [
+            ('racewalk-japan', 'Remote', 'Japan', ''),
+            ('viola-voice-collection-tamil-hyderabad', 'On Site', 'India', 'Hyderabad')])
+        j = transperfect.read_project(cards[1], page('transperfect_study'), {'platform': 'transperfect'})
+        self.assertEqual((j['source_id'], j['location'], pay(j)),
+                         ('project-viola-voice-collection-tamil-hyderabad', 'On-site (eligible: India)', (55, 55, 'USD', 'one-time')))
+        self.assertTrue(j['description'].startswith('In person in Hyderabad.'))
+        self.assertNotRegex(j['description'], r'(?i)referral|refer someone|registration link')
+        self.assertIsNone(transperfect.read_project(cards[1], page('transperfect_empty'), {'platform': 'transperfect'}))
+
+    def test_transperfect_pay(self):
+        def read(words):
+            soup = BeautifulSoup(f'<article><h4>Compensation:</h4><p>{words}</p><h4>Next</h4><p>$9</p></article>', 'html.parser')
+            p = transperfect.read_pay(soup)
+            return p.get('pay_text') or (p.get('pay_min'), p.get('pay_max'), p.get('pay_unit'))
+        self.assertEqual(read('Expected compensation up to the hourly rate of $14 on average. Wire is only for payments that exceed $50.'), (None, 14, 'hour'))
+        self.assertEqual(read('You will receive the following compensation for your participation: Adults: $160 Children: $190'), 'Adults: $160 Children: $190')
+        self.assertEqual(read('To be announced.'), (None, None, None))
+
+    def test_transperfect_board_keeps_only_freelance_ai_work(self):
+        jobs = transperfect.read_offers(data('transperfect_board'), {'platform': 'transperfect'})
+        self.assertEqual([(j['title'].split(' (')[0], j['location'], j['employment_type']) for j in jobs],
+                         [('Registered Nurse', 'Remote (eligible: United States)', 'Contract')])
+
+    def test_workada(self):
+        def read(name):
+            return parsers.parse_workada_page(page(name), 'https://workada.com/opportunities/x', {'platform': 'workada'})
+        field, task = read('workada_field'), read('workada_task')
+        self.assertEqual((field['title'], field['location'], pay(field)),
+                         ('Life Sciences Research Advisor (Neuroscience)', 'Remote (eligible: US)', (100, 100, 'USD', 'hour')))
+        self.assertEqual(pay(task), (325, 325, 'USD', 'task'))
+        self.assertIn('Docker', task['description'])
+        self.assertNotIn('First name', task['description'])
+
+    def test_abaka_leaves_out_office_jobs(self):
+        rows = {'jobs': [{'id': n, 'title': n, 'employmentType': n} for n in ('FullTime', 'Contract')]}
+        self.assertEqual([j['title'] for j in parsers.parse_ashby(rows, {'platform': 'abaka', 'skip_full_time': True})], ['Contract'])
+        self.assertEqual(len(parsers.parse_ashby(rows, {'platform': 'x'})), 2)
 
     def test_alignerr(self):
         job = json.loads(alignerr.NEXT_DATA.search(page('alignerr')).group(1))['props']['pageProps']['job']

@@ -361,6 +361,38 @@
       ]
     },
     {
+      "name": "abaka",
+      "group": 3,
+      "_note": "Abaka AI: its only public job list is the Ashby board behind abaka.ai/careers, and on 29 Dec 2026 all 24 jobs there were full-time office jobs (engineering, sales, marketing), so none is kept. Freelance or contract jobs are picked up when Abaka posts them. Its other project pages are under abaka.ai/pages/, which its robots.txt closes to crawlers. No referral link. Off until there is something to list.",
+      "enabled": false,
+      "mode": "json",
+      "parser": "ashby",
+      "skip_full_time": true,
+      "platform": "abaka",
+      "url": "https://api.ashbyhq.com/posting-api/job-board/abaka.ai?includeCompensation=true"
+    },
+    {
+      "name": "transperfect",
+      "group": 4,
+      "_note": "TransPerfect (DataForce): crawler/transperfect.py reads the paid projects and studies on dataforcecommunity.transperfect.com (27 listed on 29 Dec 2026, 4 with an empty page) and the freelance AI jobs on TransPerfect's Recruitee board (6 of 743). No referral link.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "transperfect",
+      "platform": "transperfect",
+      "url": "https://dataforcecommunity.transperfect.com/projects"
+    },
+    {
+      "name": "workada",
+      "group": 6,
+      "_note": "Workada: every opening is in workada.com/sitemap.xml (6 on 29 Dec 2026, the same as its Opportunities page), each with a JobPosting; US only. No referral link.",
+      "enabled": true,
+      "mode": "sitemap",
+      "platform": "workada",
+      "url": "https://workada.com/sitemap.xml",
+      "detail_url_contains": "/opportunities/",
+      "page_parser": "workada"
+    },
+    {
       "name": "ashby-example",
       "_note": "Replace COMPANY with the name from jobs.ashbyhq.com/COMPANY, then set enabled to true.",
       "enabled": false,

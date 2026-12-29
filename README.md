@@ -210,3 +210,16 @@ Added 28 Dec 2026, no referral links:
   its `/api`, so the list and job pages are read. Posted dates are approximate ("2 months ago").
 - Atlas Capture (group 2, `crawler/atlas.py`): no job board. Its one standing offer is listed: film
   chores at home with the iPhone app, paid per approved hour (no figure is published).
+
+Added 29 Dec 2026, no referral links:
+
+- TransPerfect / DataForce (group 4, `crawler/transperfect.py`): two public places. DataForce's community
+  site (dataforcecommunity.transperfect.com/projects) lists paid projects and studies, 8 remote and 19 on
+  site; 4 of them have an empty page and are left out. TransPerfect's Recruitee board has 743 jobs, and
+  only freelance or contract ones about training or evaluating AI are kept (6 medical experts, US). The
+  old DataForce board on Recruitee is closed.
+- Workada (group 6): the sitemap has the same 6 openings as workada.com/opportunities, all US
+  (`parse_workada_page`). Openings that share a title get their field added, and pay per accepted task is
+  read from the page text.
+- Abaka AI (group 3, off): its Ashby board has 24 jobs, all full-time office jobs, so `skip_full_time`
+  leaves nothing to list. Switch it on when Abaka posts freelance or contract work there.

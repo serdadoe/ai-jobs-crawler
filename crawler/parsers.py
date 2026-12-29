@@ -141,7 +141,7 @@ def parse_lever(data: list, site: dict) -> list[dict]:
 def parse_ashby(data: dict, site: dict) -> list[dict]:
     jobs = []
     for j in data.get('jobs', []):
-        if j.get('isListed') is False:
+        if j.get('isListed') is False or (site.get('skip_full_time') and j.get('employmentType') == 'FullTime'):
             continue
         comp = j.get('compensation') or {}
         jobs.append(make_job(
@@ -1373,9 +1373,30 @@ def parse_handshake_page(page: str, url: str, site: dict) -> dict | None:
     )
 
 
+def parse_workada_page(page: str, url: str, site: dict) -> dict | None:
+    """workada.com/opportunities/<id>. The JobPosting holds only the first section, so the text comes from
+    the page, up to its application form. Jobs that share a title get their one field added
+    ("Life Sciences Research Advisor (Neuroscience)"), and pay per task is read from the text."""
+    posting = find_job_posting(page, next_flight(page))
+    main = BeautifulSoup(page, 'html.parser').find('main')
+    if not posting or not main:
+        return None
+    for node in main.select('#role-apply, header, button'):
+        node.decompose()
+    text = main.get_text(' ', strip=True)
+    field = re.search(r"If your PhD is in (?:an? )?([A-Z][\w ]+), there's", text)
+    if field:
+        posting['title'] += f' ({field.group(1)})'
+    task = re.search(r'\$([\d,.]+) for every accepted Task', text)
+    if task and not posting.get('baseSalary'):
+        posting['baseSalary'] = {'currency': 'USD', 'value': {'value': rws_number(task.group(1)), 'unitText': 'TASK'}}
+    return parse_job_posting({**posting, 'description': str(main)}, url, site)
+
+
 PAGE_PARSERS: dict[str, Callable[[str, str, dict], dict | None]] = {
     'dataannotation': parse_dataannotation_page,
     'handshake': parse_handshake_page,
+    'workada': parse_workada_page,
     'jobposting': parse_jobposting_page,
 }
 
