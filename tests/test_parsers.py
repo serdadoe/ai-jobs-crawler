@@ -1,7 +1,8 @@
 """Each platform's reader against a small saved copy of its own public data (tests/samples, 24-28 Dec 2026).
 
-The samples are real listings with the long texts cut short. Two are written by hand in the site's
-format: afterquery.json (the site refused a second visit) and the last two micro1 items.
+The samples are real listings with the long texts cut short. A few are written by hand in the site's
+format: afterquery.json (the site refused a second visit), the last two micro1 items and the second
+ashby item.
 
 Run: python -m unittest discover tests
 """
@@ -30,6 +31,9 @@ def pay(job):
 
 # parser name -> for each job it must return: title, location, pay (min, max, currency, unit), posted date
 LISTS = {
+    'ashby': [
+        ('Brand Designer', 'Mountain View HQ', (None, None, '', ''), '2026-06-18'),
+        ('Example project', 'Remote (eligible: United States)', (None, None, '', ''), '2026-12-01')],
     'mercor': [
         ('Customer Success Engineer (India)', 'Remote', (30000, 45000, 'USD', 'year'), '2026-03-12'),
         ('Business & Sales Operations Domain Expert', 'Bay Area, CA (eligible: USA)', (60, 100, 'USD', 'hour'), '2026-08-19')],
@@ -235,9 +239,9 @@ class Pages(unittest.TestCase):
         self.assertNotIn('First name', task['description'])
 
     def test_abaka_leaves_out_office_jobs(self):
-        rows = {'jobs': [{'id': n, 'title': n, 'employmentType': n} for n in ('FullTime', 'Contract')]}
-        self.assertEqual([j['title'] for j in parsers.parse_ashby(rows, {'platform': 'abaka', 'skip_full_time': True})], ['Contract'])
-        self.assertEqual(len(parsers.parse_ashby(rows, {'platform': 'x'})), 2)
+        rows = {'jobs': [{'id': n, 'title': n, 'employmentType': n} for n in ('FullTime', 'Intern', 'Contract')]}
+        self.assertEqual([j['title'] for j in parsers.parse_ashby(rows, {'platform': 'abaka', 'skip_staff': True})], ['Contract'])
+        self.assertEqual(len(parsers.parse_ashby(rows, {'platform': 'x'})), 3)
 
     def test_alignerr(self):
         job = json.loads(alignerr.NEXT_DATA.search(page('alignerr')).group(1))['props']['pageProps']['job']

@@ -221,5 +221,5 @@ Added 29 Dec 2026, no referral links:
 - Workada (group 6): the sitemap has the same 6 openings as workada.com/opportunities, all US
   (`parse_workada_page`). Openings that share a title get their field added, and pay per accepted task is
   read from the page text.
-- Abaka AI (group 3, off): its Ashby board has 24 jobs, all full-time office jobs, so `skip_full_time`
-  leaves nothing to list. Switch it on when Abaka posts freelance or contract work there.
+- Abaka AI (group 3): its Ashby board has 24 jobs, all full-time office jobs. `skip_staff` leaves those
+  (and internships) out, so 0 jobs is normal until Abaka posts freelance, contract or project work there.

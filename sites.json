@@ -363,11 +363,11 @@
     {
       "name": "abaka",
       "group": 3,
-      "_note": "Abaka AI: its only public job list is the Ashby board behind abaka.ai/careers, and on 29 Dec 2026 all 24 jobs there were full-time office jobs (engineering, sales, marketing), so none is kept. Freelance or contract jobs are picked up when Abaka posts them. Its other project pages are under abaka.ai/pages/, which its robots.txt closes to crawlers. No referral link. Off until there is something to list.",
-      "enabled": false,
+      "_note": "Abaka AI: its only public job list is the Ashby board behind abaka.ai/careers, and on 29 Dec 2026 all 24 jobs there were full-time office jobs (engineering, sales, marketing), so none is kept. It stays on (since 30 Dec 2026) so that freelance, contract and project work is picked up when Abaka posts it there; 0 jobs until then is normal. Its other project pages are under abaka.ai/pages/, which its robots.txt closes to crawlers. No referral link.",
+      "enabled": true,
       "mode": "json",
       "parser": "ashby",
-      "skip_full_time": true,
+      "skip_staff": true,
       "platform": "abaka",
       "url": "https://api.ashbyhq.com/posting-api/job-board/abaka.ai?includeCompensation=true"
     },

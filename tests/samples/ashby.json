@@ -1,0 +1,52 @@
+{
+ "jobs": [
+  {
+   "id": "36f984e3-d0ea-4b35-a4cc-315a5a4fa1c6",
+   "title": "Brand Designer",
+   "employmentType": "FullTime",
+   "location": "Mountain View HQ",
+   "publishedAt": "2026-06-18T05:14:32.071+00:00",
+   "isListed": true,
+   "isRemote": true,
+   "workplaceType": "Hybrid",
+   "address": {
+    "postalAddress": {
+     "postalCode": "94041",
+     "addressRegion": "CA",
+     "streetAddress": "990 Villa St",
+     "addressCountry": "United States",
+     "addressLocality": "Mountain View"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/abaka.ai/36f984e3-d0ea-4b35-a4cc-315a5a4fa1c6",
+   "descriptionPlain": "About Abaka AI\n\nAbaka AI is built on one mission: to be the world’s most trusted data partner for AI companies. More than 1,000 industry leaders across Generative AI, Embodied AI, and Automotive AI re",
+   "compensation": {
+    "compensationTierSummary": "$90K – $140K • Offers Equity"
+   }
+  },
+  {
+   "id": "example-1",
+   "title": "Example project",
+   "employmentType": "Contract",
+   "location": "Remote US",
+   "publishedAt": "2026-12-01T00:00:00.000+00:00",
+   "isListed": true,
+   "isRemote": true,
+   "workplaceType": "Remote",
+   "address": {
+    "postalAddress": {
+     "postalCode": "94041",
+     "addressRegion": "CA",
+     "streetAddress": "990 Villa St",
+     "addressCountry": "United States",
+     "addressLocality": "Mountain View"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/abaka.ai/example-1",
+   "descriptionPlain": "About Abaka AI\n\nAbaka AI is built on one mission: to be the world’s most trusted data partner for AI companies. More than 1,000 industry leaders across Generative AI, Embodied AI, and Automotive AI re",
+   "compensation": {
+    "compensationTierSummary": "$30 – $50 per hour"
+   }
+  }
+ ]
+}

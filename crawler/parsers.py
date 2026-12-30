@@ -141,12 +141,16 @@ def parse_lever(data: list, site: dict) -> list[dict]:
 def parse_ashby(data: dict, site: dict) -> list[dict]:
     jobs = []
     for j in data.get('jobs', []):
-        if j.get('isListed') is False or (site.get('skip_full_time') and j.get('employmentType') == 'FullTime'):
+        if j.get('isListed') is False or (site.get('skip_staff') and j.get('employmentType') in ('FullTime', 'Intern')):
             continue
         comp = j.get('compensation') or {}
+        location = j.get('location', '')
+        if j.get('workplaceType') == 'Remote':
+            country = ((j.get('address') or {}).get('postalAddress') or {}).get('addressCountry')
+            location = f'Remote (eligible: {country})' if country else 'Remote'
         jobs.append(make_job(
             site['platform'], j.get('id'), j.get('title', ''), j.get('jobUrl', ''),
-            location=j.get('location', ''),
+            location=location,
             employment_type=j.get('employmentType', ''),
             pay_text=comp.get('compensationTierSummary') or comp.get('scrapeableCompensationSalarySummary') or '',
             description=j.get('descriptionPlain') or j.get('descriptionHtml', ''),
