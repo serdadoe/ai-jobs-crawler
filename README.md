@@ -223,3 +223,13 @@ Added 29 Dec 2026, no referral links:
   read from the page text.
 - Abaka AI (group 3): its Ashby board has 24 jobs, all full-time office jobs. `skip_staff` leaves those
   (and internships) out, so 0 jobs is normal until Abaka posts freelance, contract or project work there.
+
+Added 30 Dec 2026, no referral links:
+
+- Aligned (group 6, `crawler/aligned.py`): alignedhq.ai/opportunities carries all 15 roles in full, remote
+  and worldwide. app.alignedhq.ai is only the sign-up and work app.
+- Rise Data Labs (group 7, `crawler/rise.py`): experts.risedatalabs.com/jobs carries all 125 jobs in full,
+  so one request is enough. The 2 full-time jobs are left out. 90 of the jobs were posted in Sep 2025 and
+  30 state no rate. Its United Nations area names ("Western Asia") are turned into countries.
+- Vetto AI (group 8, `parse_vetto`): the public list behind work.vetto.ai/opportunities (14 jobs, 7 of them
+  talent pools) plus one public record per job. vetto.ai's own `/api` is closed by robots.txt and not used.

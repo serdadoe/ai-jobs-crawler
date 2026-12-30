@@ -1,4 +1,4 @@
-"""Each platform's reader against a small saved copy of its own public data (tests/samples, 24-28 Dec 2026).
+"""Each platform's reader against a small saved copy of its own public data (tests/samples, 24-30 Dec 2026).
 
 The samples are real listings with the long texts cut short. A few are written by hand in the site's
 format: afterquery.json (the site refused a second visit), the last two micro1 items and the second
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from crawler import alignerr, appen, atlas, begun, braintrust, imerit, mindrift, parsers, rustlabs, transperfect
+from crawler import aligned, alignerr, appen, atlas, begun, braintrust, imerit, mindrift, parsers, rise, rustlabs, transperfect
 
 SAMPLES = Path(__file__).parent / 'samples'
 
@@ -57,6 +57,9 @@ LISTS = {
         ('Slovenian Language Expert', 'Remote (eligible: Austria, Croatia, Hungary, Italy, Slovenia, United States)', (None, 25, 'USD', 'hour'), None)],
     'oneforma': [('Paid App Referral Study for Smartphone Users in Japan', 'Remote (eligible: Japan)', (45, 45, 'USD', 'one-time'), '2026-12-14')],
     'sovrano': [('Civil Engineering Expert, AI Trainer', 'Remote (eligible: United States, Canada, United Kingdom, Australia, Ireland)', (40, 125, 'USD', 'hour'), '2026-12-19')],
+    'vetto': [
+        ('Game Development - Private Repos', 'Remote', (200, 200, 'USD', 'task'), '2026-12-22'),
+        ('General Talent Pool — Experts in Other Fields', 'Remote', (10, 50, 'USD', 'hour'), '2026-10-16')],
     'telus': [('Voice Recording Project - United Kingdom', 'Remote (eligible: United Kingdom)', (100, 365, 'USD', 'hour'), '2026-11-11')],
 }
 
@@ -242,6 +245,30 @@ class Pages(unittest.TestCase):
         rows = {'jobs': [{'id': n, 'title': n, 'employmentType': n} for n in ('FullTime', 'Intern', 'Contract')]}
         self.assertEqual([j['title'] for j in parsers.parse_ashby(rows, {'platform': 'abaka', 'skip_staff': True})], ['Contract'])
         self.assertEqual(len(parsers.parse_ashby(rows, {'platform': 'x'})), 3)
+
+    def test_aligned(self):
+        jobs = aligned.read_roles(page('aligned'), {'platform': 'aligned'})
+        self.assertEqual([(j['title'], j['location'], pay(j), j['posted_at'][:10]) for j in jobs],
+                         [('Senior Electrical Engineering Consultant', 'Remote', (100, 130, 'USD', 'hour'), '2026-01-14')])
+        self.assertTrue(jobs[0]['url'].endswith('/opportunities/senior-electrical-engineering-consultant'))
+        self.assertTrue(jobs[0]['description'].endswith('Learn more: our experts page'))
+
+    def test_rise(self):
+        nursing, chinese, french = rise.read_jobs(page('rise'), {'platform': 'rise'})  # the full-time sales job is left out
+        self.assertEqual((nursing['location'], pay(nursing)), ('Remote', (None, None, '', '')))
+        self.assertIn('/jobs/healthcare%2Fnursing-ai-training-specialist-%E2%80%94-', nursing['url'])
+        self.assertEqual((chinese['location'], pay(chinese), chinese['posted_at'][:10]),
+                         ('Remote (eligible: East Asia, Southeast Asia)', (15, 45, 'USD', 'hour'), '2025-09-10'))
+        self.assertTrue(french['location'].startswith('Remote (eligible: France, Canada, Belgium, Switzerland, Luxembourg, Monaco, Algeria,'))
+
+    def test_vetto_details(self):
+        job = parsers.parse_vetto(data('vetto'), {'platform': 'vetto'})[1]
+        full = parsers.vetto_detail(job, data('vetto_detail'), {})
+        self.assertEqual((full['job_key'], pay(full)), (job['job_key'], pay(job)))
+        self.assertNotEqual(full['content_hash'], job['content_hash'])
+        for words in ("Don't see a pool", 'Who can apply', 'Phase 2 — Project Selection', 'paid per approved task'):
+            self.assertIn(words, full['description'])
+        self.assertNotRegex(full['description'], r'##|\*\*')
 
     def test_alignerr(self):
         job = json.loads(alignerr.NEXT_DATA.search(page('alignerr')).group(1))['props']['pageProps']['job']

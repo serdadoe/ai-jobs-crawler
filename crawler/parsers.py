@@ -1237,6 +1237,40 @@ UPLOAD_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
 }
 
 
+VETTO_UNITS = {'HOURLY': 'hour', 'PER_PACKAGE': 'task'}
+
+
+def parse_vetto(data: dict, site: dict) -> list[dict]:
+    """api.vetto.ai/public/opportunities: the public list behind work.vetto.ai/opportunities (14 on 30 Dec
+    2026). It has only a short text; vetto_detail reads each job's public record (sites.json "detail_url")."""
+    jobs = []
+    for o in data['data']:
+        pay = o.get('remuneration') or {}
+        low = _number(pay.get('min_value')) or None  # 0 means "to be discussed"
+        jobs.append(make_job(
+            site['platform'], o['id'], o['title'], f"https://work.vetto.ai/opportunities/{o['id']}",
+            location='Remote', employment_type='Freelance',
+            pay_min=low, pay_max=_number(pay.get('max_value')) or low, pay_currency=pay.get('currency') or '' if low else '',
+            pay_unit=VETTO_UNITS.get(pay.get('unit') or '', '') if low else '',
+            description=o.get('short_description') or '', posted_at=o.get('created_at'),
+        ))
+    return jobs
+
+
+def vetto_detail(job: dict, data: dict, site: dict) -> dict:
+    """The full text: description, who can apply, then the sections some jobs have (steps, requirements, pay)."""
+    d = data.get('data', data)
+    parts = [job['description'], d.get('long_description')]
+    if d.get('who_can_apply'):
+        parts += ['Who can apply', d['who_can_apply']]
+    for section in d.get('about_project_sections') or []:
+        body = [t for b in section.get('blocks') or [] for x in (b, *(b.get('items') or [])) for t in (x.get('title'), x.get('body')) if t]
+        if body:
+            parts += [section.get('title'), *body]
+    text = clean_text(markdown_to_text('\n\n'.join(p.strip() for p in parts if p)))
+    return {**job, 'description': text, 'content_hash': hashlib.sha1(text.encode()).hexdigest()}
+
+
 JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'greenhouse': parse_greenhouse,
     'lever': parse_lever,
@@ -1257,6 +1291,7 @@ JSON_PARSERS: dict[str, Callable[[Any, dict], list[dict]]] = {
     'sovrano': parse_sovrano,
     'telus': parse_telus,
     'innodata': parse_innodata,
+    'vetto': parse_vetto,
     'generic': parse_generic,
 }
 
@@ -1405,4 +1440,5 @@ PAGE_PARSERS: dict[str, Callable[[str, str, dict], dict | None]] = {
 }
 
 # JSON sites whose list lacks details: one extra request per job (sites.json "detail_url").
-DETAIL_PARSERS: dict[str, Callable[[dict, Any, dict], dict]] = {'meridial_marketplace': meridial_marketplace_detail, 'telus': telus_detail}
+DETAIL_PARSERS: dict[str, Callable[[dict, Any, dict], dict]] = {'meridial_marketplace': meridial_marketplace_detail, 'telus': telus_detail,
+                                                                 'vetto': vetto_detail}

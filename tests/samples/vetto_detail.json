@@ -1,0 +1,44 @@
+{
+ "id": "f75aae45-74b8-4815-ac07-13331f52ecdd",
+ "title": "General Talent Pool — Experts in Other Fields",
+ "short_description": "Don't see a pool that matches your field? Apply here. We're mapping expertise across every domain, so that when a project in your area opens, we know where to find you.",
+ "long_description": "## About this opportunity\n\nThis is a talent pool application, not a role with an immediate start date.\n\nOur open pools cover the areas where we have demand today. But the projects we take on change co",
+ "who_can_apply": "Anyone with genuine professional depth in a field not covered by our other openings. Some examples, among many others:\n\n",
+ "about_project_sections": [
+  {
+   "id": "9fa7916f-1e49-4651-b347-85b5c249e0be",
+   "title": "Selection process",
+   "blocks": [
+    {
+     "id": "82294eb7-dd4b-4b21-ab81-ca41b5d95439",
+     "type": "STEPS",
+     "title": null,
+     "body": null,
+     "items": [
+      {
+       "title": "Phase 1 — Talent Pool Application",
+       "body": "Complete this application, telling us clearly what your field is and what you have done in it. There are no interviews at this stage."
+      },
+      {
+       "title": "Phase 2 — Project Selection",
+       "body": "When a project matching your profile becomes available, we will contact you with the complete scope, expected workload, compensation, and timeline. Depending on the project, you may be asked to complete a short exercise designed to resemble the actual work. Because this pool covers every field at once, matching may take longer than for a specific pool. Staying in it costs you nothing."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f67d180a-da9d-485f-85d4-01cbf1337d2d",
+   "title": "Compensation",
+   "blocks": [
+    {
+     "id": "53bf2330-fb97-4a46-8a39-5bdbaf4a84d6",
+     "type": "TEXT",
+     "title": null,
+     "body": "Compensation is defined separately for each project and is communicated before you decide whether to participate. Projects are generally paid per approved task. All amounts are in US dollars (USD) and are converted to your local currency. Rates vary based on the complexity of the project and the level of expertise required.",
+     "items": null
+    }
+   ]
+  }
+ ]
+}

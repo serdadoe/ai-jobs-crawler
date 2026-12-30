@@ -393,6 +393,37 @@
       "page_parser": "workada"
     },
     {
+      "name": "aligned",
+      "group": 6,
+      "_note": "Aligned: alignedhq.ai/opportunities carries every open role in full (15 on 30 Dec 2026), all remote and worldwide; crawler/aligned.py. app.alignedhq.ai is only the sign-up and work app. No referral link.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "aligned",
+      "platform": "aligned",
+      "url": "https://alignedhq.ai/opportunities"
+    },
+    {
+      "name": "rise",
+      "group": 7,
+      "_note": "Rise Data Labs: experts.risedatalabs.com/jobs carries every open job in full (125 on 30 Dec 2026, 90 of them from Sep 2025); crawler/rise.py leaves out the 2 full-time ones. No referral link.",
+      "enabled": true,
+      "mode": "custom",
+      "runner": "rise",
+      "platform": "rise",
+      "url": "https://experts.risedatalabs.com/jobs"
+    },
+    {
+      "name": "vetto",
+      "group": 8,
+      "_note": "Vetto AI: the public list behind work.vetto.ai/opportunities (14 on 30 Dec 2026), plus one public record per job for the full text. vetto.ai's own /api is closed by its robots.txt and not used. No referral link.",
+      "enabled": true,
+      "mode": "json",
+      "parser": "vetto",
+      "platform": "vetto",
+      "url": "https://api.vetto.ai/public/opportunities",
+      "detail_url": "https://api.vetto.ai/public/opportunities/{source_id}"
+    },
+    {
       "name": "ashby-example",
       "_note": "Replace COMPANY with the name from jobs.ashbyhq.com/COMPANY, then set enabled to true.",
       "enabled": false,

@@ -1,0 +1,39 @@
+{
+ "data": [
+  {
+   "id": "65b64161-29e8-4657-88c8-779f0786a402",
+   "title": "Game Development - Private Repos",
+   "short_description": "Get paid for the games you build: create a new game from scratch or submit a private game repository you own. US$200 per approved submission.",
+   "knowledge_area": "Coding",
+   "domain": "Coding",
+   "remuneration": {
+    "currency": "USD",
+    "type": "FIXED",
+    "min_value": 200.0,
+    "max_value": null,
+    "unit": "PER_PACKAGE"
+   },
+   "start_datetime": null,
+   "end_datetime": null,
+   "created_at": "2026-12-22T15:15:34.122121Z"
+  },
+  {
+   "id": "f75aae45-74b8-4815-ac07-13331f52ecdd",
+   "title": "General Talent Pool — Experts in Other Fields",
+   "short_description": "Don't see a pool that matches your field? Apply here. We're mapping expertise across every domain, so that when a project in your area opens, we know where to find you.",
+   "knowledge_area": "Other",
+   "domain": "Other",
+   "remuneration": {
+    "currency": "USD",
+    "type": "VARIABLE",
+    "min_value": 10.0,
+    "max_value": 50.0,
+    "unit": "HOURLY"
+   },
+   "start_datetime": null,
+   "end_datetime": null,
+   "created_at": "2026-10-16T00:30:04.563686Z"
+  }
+ ],
+ "count": 2
+}
