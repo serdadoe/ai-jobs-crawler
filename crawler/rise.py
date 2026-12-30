@@ -16,7 +16,7 @@ import httpx
 from crawler.parsers import COUNTRY_NAMES, PAY_PERIODS, make_job
 
 BASE = 'https://experts.risedatalabs.com/jobs'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)'}
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)'}
 NUXT = re.compile(r'<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', re.S)
 
 

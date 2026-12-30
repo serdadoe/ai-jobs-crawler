@@ -19,7 +19,7 @@ from bs4 import BeautifulSoup
 from crawler.parsers import make_job
 
 BASE = 'https://www.atlascapture.io'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)',
            'Accept': 'text/html'}
 FACTS = ('Experience', 'Equipment', 'Pay')
 SKIP_QUESTION = re.compile(r'legit|safe|invite', re.I)

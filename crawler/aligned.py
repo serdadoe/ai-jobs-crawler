@@ -14,7 +14,7 @@ import httpx
 from crawler.parsers import PAY_PERIODS, make_job, markdown_to_text
 
 BASE = 'https://alignedhq.ai/opportunities'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)'}
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)'}
 DATA = 'window.__INITIAL_DATA__='
 
 

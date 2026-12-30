@@ -21,7 +21,7 @@ from crawler.parsers import _number, make_job
 BASE = 'https://scholars.net'
 LIST = BASE + '/en/jobs?page={page}'
 JOB = BASE + '/en/jobs/{id}'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)',
            'Accept': 'text/html'}
 MAX_PAGES = 20
 DATES = re.compile(r'^([A-Z][a-z]+ \d{1,2}, \d{4})(?:\s*-\s*([A-Z][a-z]+ \d{1,2}, \d{4}))?$')

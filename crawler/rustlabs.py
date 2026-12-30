@@ -21,7 +21,7 @@ from crawler.parsers import make_job
 
 BASE = 'https://experts.rustlabs.ai'
 FIELDS = ('software', 'ml', 'science', 'finance', 'medical', 'legal')
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)',
            'Accept': 'text/html'}
 CARD = re.compile(r'<article[^>]*class="[^"]*p-rolecard[^"]*"[^>]*>(.*?)</article>', re.S)
 FIELD_PAY = {'pay_min': 20.0, 'pay_max': 100.0, 'pay_currency': 'USD', 'pay_unit': 'hour'}

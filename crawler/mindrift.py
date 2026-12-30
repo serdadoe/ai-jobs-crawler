@@ -21,7 +21,7 @@ from crawler.parsers import _number, make_job
 PAGE = 'https://mindrift.ai/apply'
 DETAIL = 'https://apply.workable.com/api/v2/accounts/toloka-ai/jobs/{code}'
 POSTING = 'https://apply.workable.com/toloka-ai/j/{code}/'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)',
            'Accept': 'text/html,application/json'}
 CARD = re.compile(r'<a [^>]*href="https://apply\.workable\.com/toloka-ai/j/([A-Z0-9]{6,12})[^"]*"[^>]*>(.*?)</a>', re.S)
 PAY_HOURLY = re.compile(r'(up\s*to\s*)?\$\s*\|?\s*(\d[\d,.]*)\s*\|?\s*/\s*(?:hr|hour)', re.I)

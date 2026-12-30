@@ -20,7 +20,7 @@ from crawler.parsers import make_job
 
 FEED = 'https://pollen.begun.com/agent/opportunities/featured'
 PAGE = 'https://app.begun.com/opportunities/{slug}'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)',
            'Accept': 'application/json'}
 MAX_CALLS = 450
 STOP_AFTER = 60   # calls in a row with nothing new

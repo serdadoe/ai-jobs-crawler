@@ -28,7 +28,7 @@ from bs4 import BeautifulSoup
 from crawler.parsers import COUNTRY_NAMES, make_job, rws_number
 
 BASE = 'https://appenexperts.com'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)',
            'Accept': '*/*'}
 API = BASE + '/wp-json/wp/v2/pages'
 BLOCK_NAMES = {'KE': 'Kenya', 'VE': 'Venezuela', 'MM': 'Myanmar', 'TZ': 'Tanzania', 'NG': 'Nigeria'}

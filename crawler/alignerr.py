@@ -24,7 +24,7 @@ from crawler.parsers import make_job
 
 BASE = 'https://www.alignerr.com'
 PAGE = 120  # the API's largest page
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)',
            'Accept': 'text/html,application/json'}
 NEXT_DATA = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 CITY_COPY = re.compile(r'-area\b', re.I)

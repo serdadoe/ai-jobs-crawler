@@ -21,7 +21,7 @@ from crawler.parsers import make_job, rws_number
 
 COMMUNITY = 'https://dataforcecommunity.transperfect.com'
 BOARD = 'https://transperfect.recruitee.com/api/offers/'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)'}
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)'}
 MAX_LIST_PAGES = 20
 STAFF = ('fulltime_permanent', 'fulltime_fixed_term', 'internship')
 AI_WORK = re.compile(r'\bAI (?:models?|train\w*|evaluat\w*)\b|\btrain\w* (?:the |an? )?AI\b|\bannotat|\bevaluation datasets?\b'

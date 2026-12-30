@@ -17,8 +17,8 @@ from crawler.parsers import make_job, parse_telus, telus_detail
 
 LIST = 'https://api.telusinternational.ai/apapi/v1/jobs-entry/list-job-posts'
 DETAIL = 'https://api.telusinternational.ai/apapi/v1/jobs-entry/job-posts/{id}/public'
-SITE_JOBS = 'https://serdadoe.github.io/codavibe-jobs/data/jobs.json'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
+SITE_JOBS = 'https://codavibe.ai.id/data/jobs.json'
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)',
            'Accept': 'application/json'}
 
 

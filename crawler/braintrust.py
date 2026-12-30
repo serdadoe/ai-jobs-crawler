@@ -19,7 +19,7 @@ from bs4 import BeautifulSoup
 from crawler.parsers import COUNTRY_NAMES, make_job, rws_number
 
 BASE = 'https://app.usebraintrust.com'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://serdadoe.github.io/codavibe-jobs/)',
+HEADERS = {'User-Agent': 'Mozilla/5.0 (compatible; CodavibeJobsBot/1.0; +https://codavibe.ai.id/)',
            'Accept': 'text/html'}
 MAX_PAGES = 40
 AI_CLIENTS = {'Google DeepMind', 'Leading AI Lab', 'Outlier', 'Turing', 'DATAmundi', 'Toloka AI B.V.', 'Scaler AI Labs'}
