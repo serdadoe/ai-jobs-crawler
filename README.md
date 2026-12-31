@@ -95,11 +95,9 @@ of the day; manual runs always include it.
 
 ## Website
 
-The website now lives in its own repo, [serdadoe/codavibe-jobs](https://github.com/serdadoe/codavibe-jobs),
+The website lives in its own repo, [serdadoe/codavibe-jobs](https://github.com/serdadoe/codavibe-jobs),
 published at https://codavibe.ai.id/. It reads the open jobs from Supabase
 every 3 hours, so this repo only crawls and sends to n8n.
-
-The `site/` folder and `crawler/build_site.py` here are the old copy and are no longer published.
 
 ## Secrets (GitHub > Settings > Secrets and variables > Actions)
 
