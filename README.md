@@ -18,8 +18,8 @@ python -m crawler.main --dry-run             # writes output/jobs.json, sends no
 | File | What it is |
 | --- | --- |
 | `sites.json` | One entry per source. Set `enabled` to `true` to crawl it. |
-| `crawler/main.py` | Runs the crawl (modes: `json`, `sitemap`, `html`, `browser`). `sitemap` reads a sitemap.xml and the schema.org JobPosting on each listed page (built for micro1, but its job pages block cloud servers, so micro1 now uses its public JSON API). |
-| `crawler/parsers.py` | Greenhouse, Lever, Ashby and generic JSON parsers. |
+| `crawler/main.py` | Runs the crawl (modes: `json`, `sitemap`, `html`, `browser`, `custom`). `sitemap` reads a sitemap.xml and each job page it lists. `custom` runs the platform's own file, such as `crawler/telus.py`. |
+| `crawler/parsers.py` | Parsers for Greenhouse, Lever, Ashby and generic JSON, and for single platforms. |
 | `crawler/sender.py` | Posts results to n8n in batches of 100. |
 | `.github/workflows/crawl.yml` | Every hour, one group of sites (and on "Run workflow"): crawl and send to n8n. |
 
@@ -28,7 +28,7 @@ python -m crawler.main --dry-run             # writes output/jobs.json, sends no
 
 Every site in `sites.json` has a `"group"` from 1 to 8. The n8n workflow "Codavibe Jobs:
 crawler scheduler" starts `crawl.yml` every hour at minute 17 (UTC) with the group that
-is due (`UTC hour % 8 + 1`), so each site is crawled 3 times a day. GitHub's own schedule
+is due (`UTC hour % 8 + 1`), so each site is crawled 3 times a day (DataAnnotation and Begun once). GitHub's own schedule
 is not used because it started runs hours late or skipped them. If a start fails, n8n
 sends a Telegram message.
 
@@ -86,12 +86,12 @@ current plan. Hours with no sites end the run in a few seconds.
 
 Run workflow (Actions tab) takes a site name, a group number, or neither (every
 enabled site). n8n summarises new jobs every hour at :32, and the website repo
-publishes every 3 hours at :47. Jobs not seen for 2 days are closed (3 days for DataAnnotation, which is crawled once a
+publishes every 3 hours at :47. Jobs not seen for 2 days are closed (3 days for DataAnnotation and Begun, which are crawled once a
 day, and 7 days for micro1 and AfterQuery, which are refreshed from a home computer
 rather than GitHub).
 
-A site with `"daily": true` (DataAnnotation) is crawled only in its group's first slot
-of the day; manual runs always include it.
+A site with `"daily": true` (DataAnnotation, Begun) is crawled only in its group's first slot
+of the day, or in the slot named by `"daily_hour"`; manual runs always include it.
 
 ## Website
 
@@ -158,7 +158,7 @@ are crawled.
 Begun (group 6, once a day at 13:17 UTC via "daily_hour": 13, `crawler/begun.py`): the only public list is the "Featured opportunities"
 feed (pollen.begun.com/agent/opportunities/featured, at most 5 per call: one fixed, four
 random). The crawler calls it at a polite pace until 60 calls in a row bring nothing new
-(about 300 calls, 2-3 minutes, about 200 opportunities). It runs once a day, in group 5's first slot (04:17 UTC), since its opportunities carry no posting date. Because the list comes from random
+(about 300 calls, 2-3 minutes, about 200 opportunities). It runs once a day, since its opportunities carry no posting date. Because the list comes from random
 draws, Begun jobs close after 3 days unseen instead of 2. One referral link for every job.
 By 17 Dec 2026 the feed moved the pay bracket from `public_name` to `public_subtitle` and its
 descriptions gained `<br>` breaks and Markdown (`**bold**`, `###` headings); the parser reads both
